@@ -1,0 +1,13 @@
+.DS_Store
+build/
+build-*/
+dist/
+*.deb
+*.user
+.env
+.env.*
+!.env.example
+.local/
+.agents/skills/
+work/
+*.log

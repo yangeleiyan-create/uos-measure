@@ -1,0 +1,192 @@
+{
+  "repository": "https://github.com/linuxdeepin/deepin-screen-recorder",
+  "tag": "6.6.33",
+  "commit": "91ccdd3b7a7a28a280f0b2acff113718a2a83674",
+  "files": {
+    "src/widgets/colortoolwidget.cpp": {
+      "upstreamGitBlob": "b74246ad75b5f4e8806d7b7573afdfa9c2b54b5f",
+      "localSha256": "4616e9d9f2f8ea0978b931aaa53b4725c65c73a9d11bbf276d004706346882d6",
+      "modified": true
+    },
+    "src/widgets/colortoolwidget.h": {
+      "upstreamGitBlob": "0e816ef71a1f4023e4f73ce4500511752df80f95",
+      "localSha256": "7c777f0f4e1ac845ab3dc323fb42649f3f5a605643a61f4a0513017e5984b1e0",
+      "modified": true
+    },
+    "src/widgets/shottoolwidget.cpp": {
+      "upstreamGitBlob": "a0f7e4c043e78e091292ce81cbcb9fd6188644a6",
+      "localSha256": "f9fd23ca15c14a6126d09a3770b9ed015e6b490c9d732f65a6289b1e8d0873fa",
+      "modified": false
+    },
+    "src/widgets/toolbutton.cpp": {
+      "upstreamGitBlob": "4ec92c6085621d105ea40c0e065064358ca3cb04",
+      "localSha256": "b115b38d2d1af223867fad16383ca509d10cd341952c39c86d4c92e4b0cc48fe",
+      "modified": true
+    },
+    "src/widgets/toolbutton.h": {
+      "upstreamGitBlob": "b69dda21bd829bdfd9657ebff415f1fc80bc3a92",
+      "localSha256": "dbb4fa2aa79574cad37f89c9fd21b1f16a1ea3441c56a09ff67346d828d02faf",
+      "modified": false
+    },
+    "assets/icons/texts/Aa big_normal_32px.svg": {
+      "upstreamGitBlob": "9c0c87f06f7805b24e0a40e82732b50527636199",
+      "localSha256": "0cd0aa56b707c0d31efcd33126026380a18bd50d97cde9741f08f385d771d979",
+      "modified": false
+    },
+    "assets/icons/texts/Aa small_normal_32px.svg": {
+      "upstreamGitBlob": "b726091a22758adc8916cea06d0c6015c34b170b",
+      "localSha256": "066cabe2742392965fe6e17fdf2ab2fee0bbc8fe62ea4f7e9d3deafc8c15a5c7",
+      "modified": false
+    },
+    "assets/icons/texts/Arrow-normal_32px.svg": {
+      "upstreamGitBlob": "d929eea848abafa2272a22892acc7fe860e52cc6",
+      "localSha256": "87eb0ca49276098a83ff0bc9cf8c4406b12e66a027f25f3fb33f1c1f8a264a6c",
+      "modified": false
+    },
+    "assets/icons/texts/brush big_normal_32px.svg": {
+      "upstreamGitBlob": "b1f314c408f741de59f9cbde8590621938b0aa78",
+      "localSha256": "d9535dc0866886f0c3695c239da9e878ecc18b9223b57aaff92622486a2a4a8c",
+      "modified": false
+    },
+    "assets/icons/texts/brush medium_normal_32px.svg": {
+      "upstreamGitBlob": "aae6a32f93f127e68a53187070c6bb59150184e3",
+      "localSha256": "43b312eb0d7ebc69086710abab3c8a7a2c4ee62175280dcbae01925e22022d28",
+      "modified": false
+    },
+    "assets/icons/texts/brush small_normal_32px.svg": {
+      "upstreamGitBlob": "951788691bdee5a1ea6353fee70463c580e61fb4",
+      "localSha256": "c226a1a778e65f2c628f747d69b10af5cf1e26f1b6972601071ec1f1dd1c7b9d",
+      "modified": false
+    },
+    "assets/icons/texts/cancel_32px.svg": {
+      "upstreamGitBlob": "770e3ac3bf34e5b9069bb2b6bb6a45e9ce702482",
+      "localSha256": "eb924b8250567b4c214980eeb15c8f706c092626ce21f9a4fe9bd3a647154093",
+      "modified": false
+    },
+    "assets/icons/texts/close_32px.svg": {
+      "upstreamGitBlob": "d69ddb694bc67700981ff94ebaaf86cdfed508d2",
+      "localSha256": "cf03dd1190938ab6d6d13cbe3028a54b1ec66a017d17df2952ac677bea483f7d",
+      "modified": false
+    },
+    "assets/icons/texts/confirm_32px.svg": {
+      "upstreamGitBlob": "72fd1286206bd61b83363b106cfd96a0ec2af8b0",
+      "localSha256": "665485f12a8a20332bee36d4e6e4cc34c8e437a2b42af789ab0accd1d07b35b5",
+      "modified": false
+    },
+    "assets/icons/texts/rectangle-normal_36px.svg": {
+      "upstreamGitBlob": "062eb3889175cf9b2bbc5e4ec8f2ca33c7ac83c3",
+      "localSha256": "f7f94fd7217c5fa76067685096c6d0d583d2abddafb241b60da156a58036f00b",
+      "modified": false
+    },
+    "assets/icons/texts/text_32px.svg": {
+      "upstreamGitBlob": "2dd52598b9c2da53b3dd2d5a04ac38b5821c43f9",
+      "localSha256": "43c6eff22009186b8dc85473837356bc478e91dc904c291e6cfb2e41e29b5454",
+      "modified": false
+    },
+    "assets/image/color_pen/Aquamarine.svg": {
+      "upstreamGitBlob": "77e29f728bcc3fa425cb61ac3f634695d690f80c",
+      "localSha256": "8b71dfdeee17813d66074ee87f457ea00b197bbc05571f98dd7a5dac845cf5d0",
+      "modified": false
+    },
+    "assets/image/color_pen/Black.svg": {
+      "upstreamGitBlob": "fd8195db007bda32541f32ee971eab23711978e5",
+      "localSha256": "e5e0be581fb37deb6e7f2c8c2b315cfed2f6a1b5b9756645a595b1d7c96d0d19",
+      "modified": false
+    },
+    "assets/image/color_pen/Blue.svg": {
+      "upstreamGitBlob": "6ee2544600362ff7eb4d3250fe1f683a0e551c39",
+      "localSha256": "0e91ebd6186f3b5010862abf93d983cc73334c337b9b89b84dbc6102729b93a6",
+      "modified": false
+    },
+    "assets/image/color_pen/DarkBlue.svg": {
+      "upstreamGitBlob": "632e55d8932315a9e89f5e61574d92ee0a182ec2",
+      "localSha256": "ac1200fb29efc3979dfa5b3429cbb464affeeb0998ff3842f9b8c395186fba29",
+      "modified": false
+    },
+    "assets/image/color_pen/Gray.svg": {
+      "upstreamGitBlob": "d1e25f3df332dcfd5b669c27c5a1bc71f5ffaa39",
+      "localSha256": "88f41a806788ca580c57b69d8f881e254c950d91861e6c00bbe907da4edc4c6c",
+      "modified": false
+    },
+    "assets/image/color_pen/Green.svg": {
+      "upstreamGitBlob": "debd6f0b546d303f26befd37770400d65c93c6bd",
+      "localSha256": "364ca4f632605895cdd4781a116d02039231b6dfd0b82ba2b4cf8ec0327047b3",
+      "modified": false
+    },
+    "assets/image/color_pen/LightLime.svg": {
+      "upstreamGitBlob": "8d5eb3b4a2aaa516a8aaeb7fe0dd32afe9a9a01e",
+      "localSha256": "637601ada24a436001ad3830da507d61888a26cc7b0a01ef2b90f266167c43e1",
+      "modified": false
+    },
+    "assets/image/color_pen/Orange.svg": {
+      "upstreamGitBlob": "666ac9a3dcf355ff0850510bf67172cdace1939b",
+      "localSha256": "7db58cdb892a8ad590ab6d33a9e64117f2242b920eda5d6a6943a22ab2edfffa",
+      "modified": false
+    },
+    "assets/image/color_pen/Purple.svg": {
+      "upstreamGitBlob": "8ab646db9b412522830a6f868746fa1e8ab9f97e",
+      "localSha256": "31022b254c4cde43e1d00ef1f71420c73b1184e96762bbc36bda385dfb2088e3",
+      "modified": false
+    },
+    "assets/image/color_pen/Red.svg": {
+      "upstreamGitBlob": "1648a40a3de872378f3f35e48c14554671021c33",
+      "localSha256": "456fdf75bba56704a0eccd5565d77edbabbd3f83262f7df734bafa04f040edb0",
+      "modified": false
+    },
+    "assets/image/color_pen/White.svg": {
+      "upstreamGitBlob": "aa4bf2012ce9c0f3cd482d0f8d7f56d3cc704249",
+      "localSha256": "100968c720927b34da4927751c6524e1c1cadcc17d17788c445ab5c8ef4276eb",
+      "modified": false
+    },
+    "assets/image/color_pen/Yellow.svg": {
+      "upstreamGitBlob": "fba730cc995cf4cc85c22af540dafa3e3fc69a30",
+      "localSha256": "33c864396d090c754a9e1b231110ac2c0b4336130abfeabc5ff308f876ed7ea5",
+      "modified": false
+    },
+    "LICENSES/GPL-3.0-or-later.txt": {
+      "upstreamGitBlob": "d41c0bd98feb776ef7d81efbc1b5447e0284a187",
+      "localSha256": "b6a8bf63ae2c95b0aa256ee774680d7bd18f21f457da75466f7610b3b16acc4e",
+      "modified": false
+    },
+    "LICENSES/LGPL-3.0-or-later.txt": {
+      "upstreamGitBlob": "513d1c01fe5b5b9724e999d8eb041ff17d444eaa",
+      "localSha256": "996af0513df21f7496288951c41428a03c174e9e4a9d63665c57d670f845ccb1",
+      "modified": false
+    },
+    ".reuse/dep5": {
+      "upstreamGitBlob": "862cab7618fdf74166831894ddc1bb0ba0e6b46b",
+      "localSha256": "f58754024ee316a9fc8ab8f69cf583962893047007b6c768cffee65490f6adb1",
+      "modified": false
+    },
+    "assets/icons/texts/save_32px.svg": {
+      "upstreamGitBlob": "163a8b6af6e7122d945dd3482011f22ecaef7127",
+      "localSha256": "101532439fb27a8c64e457424f239dd688a22651ff6dbee4ef7129f607c5579c",
+      "modified": false
+    },
+    "assets/icons/texts/dropdown_32px.svg": {
+      "upstreamGitBlob": "c874e17b07374f728c36d4520b90e8411de037c6",
+      "localSha256": "e350382dadb6dae1ff84499c052ebeceb8af42b881b681ac06bc849e13114cd2",
+      "modified": false
+    },
+    "src/widgets/savebutton.cpp": {
+      "upstreamGitBlob": "996bbd56a0ef81ab3e72bde6bfbbb5d3099a9187",
+      "localSha256": "295983dd6e362c7886bad5f17f1547349c41bfed8e7d98a4c649f70b57c89ab6",
+      "modified": true
+    },
+    "src/widgets/savebutton.h": {
+      "upstreamGitBlob": "c4854674a483cd9a1ce6de02df5e7934e896f4e0",
+      "localSha256": "73c78883a9947dadd9b96c57f16c2bbf91c240fe2e8e473b4f70244d69c2beb1",
+      "modified": false
+    },
+    "src/widgets/savemenumanager.cpp": {
+      "upstreamGitBlob": "02ae0d65af50c868b048716d2b33fb9fb1c5b00c",
+      "localSha256": "9f3a9de3de5c3aec4633b6dfcc8fdf8f628d63a8b333f07c6731fff61af53660",
+      "modified": true
+    },
+    "src/widgets/savemenumanager.h": {
+      "upstreamGitBlob": "f42d6fe8a87cc7b4f9523f59411a4a46a72b7b94",
+      "localSha256": "92870a9b6360dd66b57873963b7b6fcd918f38a8557ac59bbfc0f258d675b02e",
+      "modified": true
+    }
+  }
+}

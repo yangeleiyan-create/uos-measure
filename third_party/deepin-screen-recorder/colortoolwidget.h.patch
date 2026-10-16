@@ -1,0 +1,29 @@
+--- upstream/src/widgets/colortoolwidget.h
++++ adapted/src/widgets/colortoolwidget.h
+@@ -7,7 +7,7 @@
+ #define COLORTOOLWIDGET_H
+ 
+ #include "toolbutton.h"
+-#include "utils/baseutils.h"
++
+ 
+ #include <DStackedWidget>
+ #include <DLabel>
+@@ -33,7 +33,7 @@
+ 
+ public slots:
+     //切换当前选择的形状时，会触发当前函数
+-    void setFunction(const QString &func);
++    void setColor(const QColor &color);
+ 
+ private:
+     QGridLayout *m_baseLayout;
+@@ -57,7 +57,7 @@
+     /**
+      * @brief 颜色按钮的颜色枚举对象
+      */
+-    QMetaEnum m_buttonColors;
++    QStringList m_buttonColors;
+ };
+ 
+ #endif // COLORTOOLWIDGET_H

@@ -1,0 +1,27 @@
+--- upstream/src/widgets/toolbutton.cpp
++++ adapted/src/widgets/toolbutton.cpp
+@@ -1,3 +1,4 @@
++// uos-design: allow-icon-rasterization — preserve upstream 6.6.33 DPR-aware state tinting, explicitly requested code reuse.
+ // Copyright (C) 2017 ~ 2018 Deepin Technology Co., Ltd.
+ // SPDX-FileCopyrightText: 2022 UnionTech Software Technology Co., Ltd.
+ //
+@@ -322,8 +323,9 @@
+ 
+ void ToolButton::enterEvent(QEnterEvent *e)
+ {
+-    m_lastCursorShape = qApp->overrideCursor();
+-    qApp->setOverrideCursor(Qt::ArrowCursor);
++    // UOS Measure adaptation: keep cursor ownership local to this widget.
++    // Global overrides leak into the Quick canvas after hovering the toolbar.
++    setCursor(Qt::ArrowCursor);
+     if (this->isEnabled() && m_hasHoverState) {
+         // setFlat(false);
+     }
+@@ -341,7 +343,6 @@
+     DToolButton::leaveEvent(e);
+ 
+     if (m_isMousePress) {
+-        qApp->setOverrideCursor(Qt::ArrowCursor);
+         m_isMousePress = false;
+     }
+ 

@@ -1,0 +1,144 @@
+--- upstream/src/widgets/colortoolwidget.cpp
++++ adapted/src/widgets/colortoolwidget.cpp
+@@ -4,10 +4,10 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ 
+ #include "colortoolwidget.h"
+-#include "../utils/configsettings.h"
+-#include "../utils.h"
+-#include "../utils/log.h"
+-#include "../accessibility/acTextDefine.h"
++
++
++
++
+ 
+ #include <DSlider>
+ #include <DLineEdit>
+@@ -29,19 +29,16 @@
+ 
+ ColorToolWidget::ColorToolWidget(DWidget *parent) : DLabel(parent)
+ {
+-    qCDebug(dsrApp) << "ColorToolWidget constructor entered";
+     initWidget();
+     m_function = "rectangle";
+ }
+ 
+ ColorToolWidget::~ColorToolWidget()
+ {
+-    qCDebug(dsrApp) << "ColorToolWidget destructor entered";
+ }
+ 
+ void ColorToolWidget::initWidget()
+ {
+-    qCDebug(dsrApp) << "Initializing ColorToolWidget UI";
+     setFixedSize(TOOLBAR_WIDTH, TOOLBAR_HEIGHT);
+     setMouseTracking(true);
+     setAcceptDrops(true);
+@@ -60,48 +57,47 @@
+     //主布局
+     m_baseLayout = new QGridLayout();
+     //获取颜色枚举对象
+-    m_buttonColors = QMetaEnum::fromType<BaseUtils::ButtonColors>();
+-    qCDebug(dsrApp) << "Utils::pixelRatio: " << Utils::pixelRatio;
+-    for (int i = 0; i < m_buttonColors.keyCount(); i++) {
+-        qCDebug(dsrApp) << "Processing color button for index:" << i << ", key:" << m_buttonColors.key(i);
++    m_buttonColors = {"Black","Gray","White","Red","Orange","Yellow","LightLime","Aquamarine","Green","Blue","Purple","DarkBlue"};
++    for (int i = 0; i < m_buttonColors.size(); i++) {
+ 
+         //颜色按钮
+         ToolButton *colorButton = new ToolButton();
+ //        colorButton->setAttribute(Qt::WA_StyledBackground,true);
+ //        colorButton->setStyleSheet("background-color:rgb(0,120,120)");
+         //设置自定义属性
+-        colorButton->setProperty("name", m_buttonColors.key(i));
++        colorButton->setProperty("name", m_buttonColors.at(i));
+         colorButton->setCheckable(true);
++        // Same values as upstream BaseUtils::ButtonColors; model owns persistence.
++        const QStringList values{"#000000","#7D7D7D","#FFFFFF","#F82A2A","#FF8100","#FFF100","#CDFF00","#1EE9A8","#006D06","#0089F7","#7600AC","#0C00A0"};
++        colorButton->setProperty("color",values[i]);
+         //设置自动化名称
+-        Utils::setAccessibility(colorButton, QString("%1_button").arg(m_buttonColors.key(i)));
++        colorButton->setAccessibleName(m_buttonColors.at(i));
++        colorButton->setObjectName(m_buttonColors.at(i)+"_button");
+         //是固定按钮的高度
+         colorButton->setFixedSize(TOOL_BUTTON_SIZE);
+         //设置按钮为圆形20
+ //        colorButton->setStyleSheet(QString("QPushButton#{border-radius:%1px}").arg(TOOL_BUTTON_SIZE.width() / 2));
+         //设置按钮图标
+-        QString iconPath = QString(":/color_pen/%1.svg").arg(m_buttonColors.key(i));
++        QString iconPath = QString(":/color_pen/%1.svg").arg(m_buttonColors.at(i));
+         QIcon icon(iconPath);
+         colorButton->setIcon(icon);
+         
+         QSize adjustedIconSize;
+-        if (Utils::pixelRatio > 1.0) {
++        if (devicePixelRatioF() > 1.0) {
+             adjustedIconSize = QSize(static_cast<int>(TOOL_ICON_SIZE.width() * 0.8), 
+                                    static_cast<int>(TOOL_ICON_SIZE.height() * 0.8));
+         } else {
+             adjustedIconSize = TOOL_ICON_SIZE - QSize(2, 2);
+         }
+         colorButton->setIconSize(adjustedIconSize);
+-        qCWarning(dsrApp) << "Set icon size to:" << adjustedIconSize;
+         m_colorButtonGroup->addButton(colorButton);
+-        m_colorButtonGroup->setId(colorButton, m_buttonColors.value(i));
+-        if (i < m_buttonColors.keyCount() / 2) {
+-            qCDebug(dsrApp) << "Adding button to first row at column:" << i;
++        m_colorButtonGroup->setId(colorButton, i);
++        if (i < m_buttonColors.size() / 2) {
+             //第一排
+             m_baseLayout->addWidget(colorButton,0,i);
+         } else {
+-            qCDebug(dsrApp) << "Adding button to second row at column:" << i - m_buttonColors.keyCount() / 2;
+             //第二排
+-            m_baseLayout->addWidget(colorButton,1,i-m_buttonColors.keyCount() / 2);
++            m_baseLayout->addWidget(colorButton,1,i-m_buttonColors.size() / 2);
+         }
+         //qDebug() << "==========colorButton" << i << "===========";
+     }
+@@ -115,37 +111,23 @@
+     //响应点击颜色按钮事件
+     connect(m_colorButtonGroup, QOverload<QAbstractButton *>::of(&QButtonGroup::buttonClicked),
+     [ = ](QAbstractButton * button) {
+-        qCDebug(dsrApp) << "Color button clicked signal received";
+         //获取当前点击的按钮
+         ToolButton *tempColorBtn = static_cast<ToolButton *>(button) ;
+         if (tempColorBtn->isChecked()) {
+-            qCDebug(dsrApp) << "Button is checked, emitting colorChecked for:" << tempColorBtn->property("name").toString();
+             m_isChecked = true;
+             tempColorBtn->update();
+             //发射当前点击按钮的名称
+-            emit colorChecked(tempColorBtn->property("name").toString());
++            emit colorChecked(tempColorBtn->property("color").toString());
+             //将当前点击的颜色按钮写入到配置文件
+-            ConfigSettings::instance()->setValue(m_function, "color_index", m_buttonColors.keyToValue(tempColorBtn->property("name").toString().toLatin1()));
+         }
+     });
+ }
+ 
+-void ColorToolWidget::setFunction(const QString &func)
++// UOS Measure adaptation: synchronize selection without clicking/writing settings.
++void ColorToolWidget::setColor(const QColor &color)
+ {
+-    qCDebug(dsrApp) << "setFunction called with func:" << func;
+-    if (func == "effect") {
+-        qCDebug(dsrApp) << "Function is effect, hiding widget";
+-        this->hide();
+-        return;
+-    } else {
+-        qCDebug(dsrApp) << "Function is not effect, showing widget";
+-        this->show();
+-    }
+-    m_function = func;
+-    int t_color = 0;
+-    t_color = ConfigSettings::instance()->getValue(m_function, "color_index").toInt();
+-    qCDebug(dsrApp) << "Setting function to:" << m_function << ", retrieved color index:" << t_color;
+-
+-    m_colorButtonGroup->button(t_color)->click();
+-
++    m_colorButtonGroup->setExclusive(false);
++    for(auto button:m_colorButtonGroup->buttons())
++        button->setChecked(QColor(button->property("color").toString())==color);
++    m_colorButtonGroup->setExclusive(true);
+ }
