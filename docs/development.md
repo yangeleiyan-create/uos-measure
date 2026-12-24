@@ -18,11 +18,9 @@
 
 ## GitHub 准备
 
-本地已初始化 Git 仓库；暂未添加远端。GitHub 浏览器当前停在登录流程，线上建仓需完成登录。
+GitHub 仓库为 https://github.com/yangeleiyan-create/uos-measure 。用户已授权公开源码，并确认使用 GPL-3.0-or-later。首次公开版本为源码开发预览版，不包含安装包；后续 `.deb` 需在 UOS 构建、测试并完成真机验收后发布。
 
-建议远端初始名 `uos-desktop-app`、私有。用户确定产品后可以改为更具体的名称；产品完成后再确定公开方式和许可证。
-
-首次提交前确定 Git 作者信息。仅上传项目代码与项目文档，个人背景记录保留在仓库外，本机 SSH 参数与 skill 下载缓存被 Git 忽略。
+仅上传项目代码与项目文档；本地 SSH 参数、配置、桌面截图、构建产物、研究缓存和私人会话接续记录不公开。设计审查 skill 按 `docs/skill-source.md` 恢复，不随项目再分发。
 
 ### DTK Widget 开发依赖
 
@@ -37,3 +35,21 @@
 - 数据：DSettings 仅作为界面适配模型，不设第二套持久化后端。写入仍经过 AppService::set 和 PreferenceStore，失败后回填原值；恢复默认仍经过 AppService::defaults。
 - 快捷键：原生录入控件获得焦点时暂停全局快捷键；失焦、隐藏、窗口失活恢复注册。保留原冲突校验。
 - 验收：BackendTests 覆盖实际原生对话框、设置双向同步和失败回填；InteractionTests 检查测量转入设置的业务调用。真机检查需覆盖浅色、深色、125% 缩放、导航滚动和快捷键录入。
+
+## 主窗口原生勾选框
+
+“按系统缩放换算尺寸（px）”按用户选定的文件管理器“显示预览”组件，使用系统 Chameleon 样式的 QWidget `QCheckBox`。DTK QML `D.CheckBox` 的指示图标与该 Widgets 控件不同，因此 `src/NativeCheckBox.h` 只负责将真实控件的原生子窗口嵌入现有 QQuickWindow；不绘制指示器、背景或鼠标状态，不增加业务设置模型。
+
+适配层同步布局、可见性、启用状态及键盘焦点，将宿主窗口的激活和焦点信息传给原生 style option，复用现有 DGuiApplicationHelper 的 applicationPalette，并保留系统字体与 sizeHint。空格键转交原控件处理，Tab / Shift+Tab 接回现有 QML 焦点链。设置仍通过 `AppService::set` 和 `PreferenceStore` 保存，设置页修改后继续回填。
+
+`InteractionTests::nativeLogicalCheckBox` 覆盖勾选切换、设置同步、原生与 QML 键盘路径、焦点转移、移动窗口和开始测量时隐藏。视觉验收在 UOS 25 X11 真机完成，分别检查浅色和深色下的未选、已选、悬停、按下与返回主窗口；离屏测试不作为视觉验收依据。
+
+## 关闭操作选择
+
+主窗口关闭时默认询问，复用 DTK `DialogWindow`、`RadioButton`、`ButtonGroup`、`CheckBox` 与 `Button`，按音乐应用的关闭选择组织操作。对照来源：[deepin-music CloseConfirmDialog.qml](https://github.com/linuxdeepin/deepin-music/blob/master/src/music-player/dialogs/CloseConfirmDialog.qml)。没有跨应用调用其私有窗口，也未复制音乐播放器的状态模型或绘制代码。
+
+当前 UOS 25 / DTK6 的 `DialogButtonBox` ListView 将这组按钮压成细条，真机截图验证后使用音乐同类的等宽 DTK 按钮行；只做布局，不改按钮绘制。`closeChoiceFlow` 检查按钮有效高度，避免仅凭点击事件通过验收。
+
+`closeAction` 由 PreferenceStore 单独保存：0 每次询问，1 最小化到系统托盘，2 退出。旧版 `stay` 不再决定关闭行为，升级后默认重新询问。仅确认“不再询问”才保存；取消、Esc、关闭弹窗不改变选择。设置中的“关闭主窗口时”可随时改回每次询问。托盘不可用时禁用托盘选项，并对旧的托盘偏好重新询问。退出仍经过标注丢弃确认；取消丢弃会保留标注并返回可见窗口。
+
+确认退出统一调用 AppService::quitApplication，在完成标注确认后结束事件循环，避免 Qt.quit 再次触发关闭询问而阻止进程结束。

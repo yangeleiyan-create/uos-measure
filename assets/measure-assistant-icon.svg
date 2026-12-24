@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">界面测量助手</title>
+  <desc id="desc">蓝色圆角底板上的白色测量框与水平、垂直尺寸箭头。</desc>
+  <defs>
+    <linearGradient id="tile" x1="100" y1="40" x2="410" y2="480" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#48C3FF"/>
+      <stop offset=".48" stop-color="#238DF5"/>
+      <stop offset="1" stop-color="#2859DE"/>
+    </linearGradient>
+    <linearGradient id="surface" x1="256" y1="32" x2="256" y2="240" gradientUnits="userSpaceOnUse">
+      <stop stop-color="white" stop-opacity=".18"/>
+      <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="178" y1="210" x2="384" y2="362" gradientUnits="userSpaceOnUse">
+      <stop stop-color="white" stop-opacity=".18"/>
+      <stop offset="1" stop-color="white" stop-opacity=".04"/>
+    </linearGradient>
+  </defs>
+  <rect x="32" y="36" width="448" height="448" rx="104" fill="#123FA0" fill-opacity=".14"/>
+  <rect x="32" y="32" width="448" height="448" rx="104" fill="url(#tile)"/>
+  <rect x="33" y="33" width="446" height="446" rx="103" fill="url(#surface)"/>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M178 172V190M384 172V190M146 210H158M146 362H158" stroke="white" stroke-opacity=".6" stroke-width="8"/>
+    <path d="M178 144H384M198 126L178 144L198 162M364 126L384 144L364 162" stroke="white" stroke-width="12"/>
+    <path d="M122 210V362M104 230L122 210L140 230M104 342L122 362L140 342" stroke="white" stroke-width="12"/>
+    <rect x="178" y="210" width="206" height="152" rx="10" fill="url(#glass)" stroke="white" stroke-opacity=".5" stroke-width="6"/>
+    <path d="M216 210H178V248M346 210H384V248M178 324V362H216M346 362H384V324" stroke="white" stroke-width="16"/>
+  </g>
+</svg>

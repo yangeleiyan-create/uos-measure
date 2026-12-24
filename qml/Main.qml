@@ -1,4 +1,7 @@
 import QtQuick
+import QtQuick.Controls as QQC
+import "../third_party/dde-control-center" as Dcc
+import UosMeasure.Native 1.0
 import QtQuick.Window
 import QtQuick.Layouts
 import org.deepin.dtk 1.0 as D
@@ -12,12 +15,12 @@ D.ApplicationWindow {
     maximumWidth: minimumWidth
     minimumHeight: Math.ceil(mainContent.implicitHeight+2*DS.Style.dialogWindow.contentVMargin+titleBar.height)
     maximumHeight: minimumHeight
-    visible: !appService.background() || !appService.trayAvailable
+    visible: false // Launch directly into measurement; retain this window for existing fallback flows.
     title: "界面测量助手"
     flags: Qt.Window | Qt.WindowTitleHint | Qt.WindowMinimizeButtonHint | Qt.WindowCloseButtonHint
     D.DWindow.enabled: true
     property int mode: appService.preferences.mode
-    onClosing: close => {if(overlay.inspection){close.accepted=false;overlay.requestLeave("quit");return}if(appService.closeToTray()){close.accepted=false;hide()}else Qt.quit()}
+    onClosing: close => {close.accepted=false;main.requestClose()}
     property bool fromShortcut: false
     property bool preparing: false
     property bool enterInspection: false
@@ -82,30 +85,101 @@ D.ApplicationWindow {
         anchors.rightMargin: DS.Style.dialogWindow.contentHMargin
         anchors.topMargin: DS.Style.dialogWindow.contentVMargin
         spacing: DS.Style.control.spacing
-        D.CheckBox { id: logical; text: "按系统缩放换算尺寸（px）"; checked: appService.preferences.logical; onClicked: appService.set("logical",checked) }
+        NativeCheckBox { id: logical; objectName: "logicalCheckBox"; text: "按系统缩放换算尺寸（px）"; checked: appService.preferences.logical; onClicked: appService.set("logical",checked) }
         D.Label { text: main.message; visible: main.message.length > 0; Layout.fillWidth: true; wrapMode: Text.Wrap }
-        D.RecommandButton { text: overlay.inspection && !overlay.visible ? "返回标注" : "开始测量"; Layout.fillWidth: true; Layout.topMargin: DS.Style.dialogWindow.contentVMargin-mainContent.spacing; onClicked: main.startMeasurement(false) }
-        D.Button {text:"截图标注";visible:!overlay.inspection;Layout.fillWidth:true;onClicked:main.startInspection()}
+        D.RecommandButton { objectName:"startMeasurementButton"; text: overlay.annotationSessionActive && !overlay.visible ? "返回标注" : "开始测量"; Layout.fillWidth: true; Layout.topMargin: DS.Style.dialogWindow.contentVMargin-mainContent.spacing; onClicked: main.startMeasurement(false) }
+        D.Button {text:"截图标注";visible:!overlay.annotationSessionActive;Layout.fillWidth:true;onClicked:main.startInspection()}
+    }
+    function performClose(action) {
+        if(action===1 && appService.trayAvailable){main.hide();return}
+        if(overlay.annotationSessionActive)overlay.requestLeave("quit");else appService.quitApplication()
+    }
+    function requestClose() {
+        if(closeConfirm.visible){closeConfirm.requestActivate();return}
+        const action=appService.preferences.closeAction
+        if(action===2 || (action===1 && appService.trayAvailable)){performClose(action);return}
+        closeConfirm.action=appService.trayAvailable?1:2
+        rememberClose.checked=false;closeConfirm.errorText=""
+        closeConfirm.show();closeConfirm.requestActivate()
+    }
+    D.DialogWindow {
+        id:closeConfirm
+        objectName:"closeConfirmDialog"
+        title:"";icon:""
+        transientParent:main
+        modality:Qt.ApplicationModal
+        width:400;height:Math.max(230,closeBody.implicitHeight+60)
+        property int action:1
+        property string errorText:""
+        ColumnLayout {
+            id:closeBody
+            width:closeConfirm.width-closeConfirm.leftPadding-closeConfirm.rightPadding
+            spacing:DS.Style.control.spacing
+            Shortcut {sequence:"Esc";enabled:closeConfirm.visible;onActivated:closeConfirm.close()}
+            D.Label {text:"请选择您的操作";font:D.DTK.fontManager.t5;Layout.fillWidth:true;horizontalAlignment:Text.AlignHCenter;wrapMode:Text.Wrap}
+            D.ButtonGroup {id:closeActions}
+            D.RadioButton {objectName:"closeToTrayRadio";Layout.preferredHeight:30;text:"最小化到系统托盘";enabled:appService.trayAvailable;checked:closeConfirm.action===1;D.ButtonGroup.group:closeActions;onClicked:closeConfirm.action=1}
+            D.RadioButton {objectName:"closeExitRadio";Layout.preferredHeight:30;text:"退出";checked:closeConfirm.action===2;D.ButtonGroup.group:closeActions;onClicked:closeConfirm.action=2}
+            D.CheckBox {id:rememberClose;objectName:"rememberCloseChoice";text:"不再询问"}
+            D.Label {visible:closeConfirm.errorText.length>0;text:closeConfirm.errorText;Layout.fillWidth:true;wrapMode:Text.Wrap}
+            // uos-design: allow-manual-dialog-action-row — UOS 25 / DTK6 DialogButtonBox's ListView collapses these native buttons to thin bars; reuse music's equal-width DTK button row.
+            RowLayout {
+                id:closeButtons
+                Layout.fillWidth:true
+                D.Button {
+                    objectName:"cancelCloseButton"
+                    text:"取消"
+                    Layout.fillWidth:true
+                    Layout.preferredWidth:1
+                    Layout.maximumWidth:(closeBody.width-closeButtons.spacing)/2
+                    onClicked:closeConfirm.close()
+                }
+                D.Button {
+                    objectName:"confirmCloseButton"
+                    text:"确定"
+                    Layout.fillWidth:true
+                    Layout.preferredWidth:1
+                    Layout.maximumWidth:(closeBody.width-closeButtons.spacing)/2
+                    onClicked:{
+                    if(rememberClose.checked && !appService.set("closeAction",closeConfirm.action)){closeConfirm.errorText="未能保存关闭选项，请重试或取消。";return}
+                    closeConfirm.close();main.performClose(closeConfirm.action)
+                }}
+            }
+        }
     }
     function startInspection(){if(preparing || overlay.visible || overlay.savingImage)return;enterInspection=true;startMeasurement(false)}
     function startMeasurement(global) {
-        if(overlay.inspection && !overlay.visible && !overlay.savingImage){overlay.resumeCanvas();return}
-        if(preparing || overlay.visible || overlay.savingImage) {if(overlay.inspection)overlay.notice="当前标注尚未结束，请先完成本轮。";return}
+        if(closeConfirm.visible){closeConfirm.requestActivate();return}
+        if(overlay.settingsSuspended){appService.hideSettings();return}
+        if(overlay.annotationSessionActive && !overlay.visible && !overlay.savingImage){overlay.resumeCanvas();return}
+        if(preparing || overlay.visible || overlay.savingImage) {if(overlay.annotationSessionActive)overlay.notice="当前标注尚未结束，请先完成本轮。";return}
         message="";fromShortcut=global;preparing=true;if(global)desktopShortcut.rememberFocus();appService.hideSettings();main.hide();capture.begin()
     }
-    function openSettings(){if(overlay.inspection){overlay.requestLeave("settings");return}helpWindow.hide();if(overlay.visible)overlay.leave();appService.showSettings(main)}
+    function openSettings(){
+        if(overlay.savingImage || overlay.dragging || appService.discardDialogVisible || appService.colorDialogVisible)return
+        if(overlay.visible){
+            if(textPanel.visible){overlay.saveText();if(textPanel.visible)return}
+            overlay.settingsSuspended=true;overlay.clearHover();overlay.hide()
+        }
+        helpWindow.hide();appService.showSettings(main)
+    }
     function openHelp(){if(overlay.visible || overlay.savingImage)return;appService.hideSettings();helpWindow.show();helpWindow.requestActivate()}
     function openAbout(){if(overlay.visible || overlay.savingImage)return;appService.hideSettings();helpWindow.hide();appService.showAbout(main)}
-    function showMain(){if(overlay.inspection && !overlay.visible && !overlay.savingImage){main.show();main.requestActivate();return}if(overlay.inspection){overlay.requestLeave("show");return}if(overlay.visible)overlay.leave();main.show();main.requestActivate()}
+    function showLauncher(){if(overlay.annotationSessionActive && !overlay.visible && !overlay.savingImage){main.show();main.requestActivate();return}if(overlay.annotationSessionActive){overlay.requestLeave("show");return}if(overlay.visible)overlay.leave();main.show();main.requestActivate()}
     Connections {
         target: appService
-        function onQuitRequested(){if(overlay.inspection)overlay.requestLeave("quit");else Qt.quit()}
+        function onQuitRequested(){closeConfirm.close();if(overlay.annotationSessionActive)overlay.requestLeave("quit");else appService.quitApplication()}
         function onHelpRequested(){main.openHelp()}
         function onAboutRequested(){main.openAbout()}
         function onSaveFailed(message){main.message=message}
         function onMeasureRequested(){main.startMeasurement(true)}
         function onSettingsRequested(){main.openSettings()}
-        function onShowRequested(){main.showMain()}
+        function onSettingsClosed(){
+            if(!overlay.settingsSuspended)return
+            overlay.settingsSuspended=false
+            inspectionToolbar.resumeCanvas(main,overlay)
+        }
+        function onShowRequested(){main.startMeasurement(true)}
         function onPreferencesChanged(){main.mode=appService.preferences.mode;logical.checked=appService.preferences.logical}
     }
     D.DialogWindow {
@@ -128,8 +202,8 @@ D.ApplicationWindow {
     Connections { target: desktopShortcut; function onActivated() { main.startMeasurement(true) } }
     Connections {
         target: capture
-        function onCaptured(source) { main.preparing=false;overlay.inspection=false;annotations.clear();overlay.screen = Qt.application.screens.find(s => s.virtualX === capture.geometry.x && s.virtualY === capture.geometry.y) || Qt.application.screens[0]; overlay.x = capture.geometry.x; overlay.y = capture.geometry.y; overlay.width = capture.geometry.width; overlay.height = capture.geometry.height; snapshot.source = source; overlay.clearHover();overlay.hasResult = false;overlay.savedMarks=[];overlay.hideReadout=false;overlay.exportError="";ink.requestPaint();overlay.zoomPinned=appService.preferences.magnifier; overlay.showFullScreen(); overlay.raise(); overlay.requestActivate();overlay.focusCanvas();if(main.enterInspection){main.enterInspection=false;overlay.continueInspection()} }
-        function onFailed(message) {main.enterInspection=false;if(overlay.inspection){overlay.invalidated=true;context.close();overlay.notice=message;overlay.dragging=false;overlay.clearHover();return}main.preparing=false;overlay.clearHover();overlay.dragging=false;overlay.magnifying=false;overlay.fineAdjusting=false;context.close();overlay.hide();main.message=message;main.show();main.requestActivate()}
+        function onCaptured(source) { main.preparing=false;overlay.inspection=false;overlay.annotationSessionActive=false;annotations.clear();overlay.screen = Qt.application.screens.find(s => s.virtualX === capture.geometry.x && s.virtualY === capture.geometry.y) || Qt.application.screens[0]; overlay.x = capture.geometry.x; overlay.y = capture.geometry.y; overlay.width = capture.geometry.width; overlay.height = capture.geometry.height; snapshot.source = source; overlay.clearHover();overlay.hasResult = false;overlay.notice="";overlay.savedMarks=[];overlay.hideReadout=false;overlay.exportError="";ink.requestPaint();overlay.zoomPinned=appService.preferences.magnifier; overlay.showFullScreen(); overlay.raise(); overlay.requestActivate();overlay.focusCanvas();if(main.enterInspection){main.enterInspection=false;overlay.continueInspection()} }
+        function onFailed(message) {main.enterInspection=false;if(overlay.annotationSessionActive){overlay.invalidated=true;context.close();overlay.notice=message;overlay.dragging=false;overlay.clearHover();return}main.preparing=false;overlay.clearHover();overlay.dragging=false;overlay.magnifying=false;overlay.fineAdjusting=false;context.close();overlay.hide();main.message=message;main.show();main.requestActivate()}
     }
     // uos-design: allow-frameless X11 full-screen auxiliary measurement canvas, not a main window.
     Window {
@@ -140,6 +214,7 @@ D.ApplicationWindow {
         // This only affects the frozen measurement canvas, never the main window.
         flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.BypassWindowManagerHint
         property bool inspection: false
+        property bool annotationSessionActive: false
         property bool invalidated: false
         property int tool: 0 // 0 select; 1..3 measurement; 4 arrow; 5 text; 6 color
         property int selectedId: 0
@@ -158,14 +233,15 @@ D.ApplicationWindow {
             ink.requestPaint();focusCanvas()
         }
         property var candidates: []
+        property bool settingsSuspended: false
         property bool savingImage: false
         property bool saveRetry: false
         property string lastSavedImage: appService.preferences.lastSavedImage || ""
         property string noticeAction: ""
         onNoticeChanged: noticeAction=""
         function resumeCanvas(){
-            if(!inspection || savingImage)return
-            main.message="";main.hide();showFullScreen();raise();requestActivate();focusCanvas()
+            if(!annotationSessionActive || savingImage)return
+            main.message="";inspectionToolbar.resumeCanvas(main,overlay);focusCanvas()
         }
         function openSavedLocation(){
             if(savingImage || dragging || !lastSavedImage)return
@@ -177,10 +253,11 @@ D.ApplicationWindow {
         property string notice: ""
         property string pendingExit: ""
         property string colorFormat: appService.preferences.colorFormat
-        readonly property bool canvasKeys: visible && active && !context.visible && !appService.discardDialogVisible && !appService.colorDialogVisible && !overlay.savingImage && !textPanel.visible && (!inspection || !invalidated) && canvasFocus.activeFocus
+        readonly property bool canvasKeys: visible && active && !(context.visible || inspectionToolbar.menuVisible) && !appService.discardDialogVisible && !appService.colorDialogVisible && !overlay.savingImage && !textPanel.visible && !invalidated && canvasFocus.activeFocus
         function focusCanvas(){canvasFocus.forceActiveFocus()}
+        function quickMarks(){return (annotationSessionActive?annotations.marks:[]).concat(savedMarks)}
         function paintedMarks(){
-            if(!inspection)return savedMarks.concat(hasResult?[currentMark()]:[])
+            if(!inspection)return quickMarks().concat(hasResult?[currentMark()]:[])
             const marks=annotations.marks.map(m=>m.id===selectedId?currentMark():m)
             return hasResult && !selectedId?marks.concat([currentMark()]):marks
         }
@@ -200,10 +277,17 @@ D.ApplicationWindow {
             selectedId=id;operation=op;syncObjects();activeEnd=op==="start"?"start":"end";focusCanvas()
         }
         function continueInspection(){
-            if(inspection || dragging)return
+            if(inspection || dragging || savingImage || invalidated)return
             const existing=savedMarks.concat(hasResult?[currentMark()]:[]), mode=main.mode
-            annotations.begin(Qt.size(width,height),capture.pixels,existing,logical.checked,colorFormat)
+            if(annotationSessionActive){for(const mark of existing)annotations.add(mark)}
+            else {annotations.begin(Qt.size(width,height),capture.pixels,existing,logical.checked,colorFormat);annotationSessionActive=true}
             inspection=true;invalidated=false;saveRetry=false;notice="绘制工具连续新建；切换选择工具可调整已有标注。";selectedId=0;hasResult=false;tool=mode+1;operation="none";context.close();clearHover();syncObjects();focusCanvas()
+        }
+        function returnToMeasurement(){
+            if(!inspection || dragging || savingImage || invalidated)return
+            if(textPanel.visible){saveText();if(textPanel.visible)return}
+            clearSelection();inspection=false;savedMarks=[];main.mode=appService.preferences.mode
+            hasResult=false;operation="none";context.close();clearHover();notice="";ink.requestPaint();focusCanvas()
         }
         function chooseTool(value){
             if(dragging)return
@@ -213,12 +297,12 @@ D.ApplicationWindow {
         function requestLeave(action){if(savingImage)return;
             if(dragging){dragging=false;if(selectedId)syncObjects();else clearSelection()}
             pendingExit=action||""
-            if(inspection && (annotations.dirty || (textPanel.visible && textInput.text.trim().length>0))){appService.confirmDiscard(overlay)}
+            if(annotationSessionActive && (annotations.dirty || (textPanel.visible && textInput.text.trim().length>0))){appService.confirmDiscard(overlay)}
             else finishInspection()
         }
         function finishInspection(){
             const action=pendingExit;pendingExit="";textPanel.visible=false;leave()
-            if(action==="quit")Qt.quit();else if(action==="settings")main.openSettings();else if(action==="show")main.showMain()
+            if(action==="quit")appService.quitApplication();else if(action==="settings")main.openSettings();else if(action==="show")main.showLauncher()
         }
         function recordEdit(){if(inspection && selectedId){const m=currentMark();if(main.mode===5)m.color=capture.sample(ax,ay);annotations.update(selectedId,m)}}
         function historyStep(redo){if(dragging)return;clearHover();if(redo)annotations.redo();else annotations.undo();candidates=[];syncObjects();focusCanvas()}
@@ -262,7 +346,7 @@ D.ApplicationWindow {
         property bool dragging: false
         property bool hoverZoom: false
         property real lastHoverTime: 0
-        readonly property bool lensVisible: visible && !textPanel.visible && !invalidated && !context.visible && (inspection && tool===6 || zoomPinned || magnifying || (appService.preferences.autoMagnifier && (hoverZoom || (dragging && operation!=="move") || (fineAdjusting && operation!=="move"))))
+        readonly property bool lensVisible: visible && !textPanel.visible && !invalidated && !(context.visible || inspectionToolbar.menuVisible) && (colorSampling || !appService.colorDialogVisible && (inspection && tool===6 || zoomPinned || magnifying || (appService.preferences.autoMagnifier && (hoverZoom || (dragging && operation!=="move") || (fineAdjusting && operation!=="move")))))
         function clearHover(){hoverDelay.stop();hoverZoom=false;lastHoverTime=0}
         function hoverEligible(){
             if(inspection && (tool===0 || tool===5))return false
@@ -275,11 +359,11 @@ D.ApplicationWindow {
         function hoverAt(x,y){
             const now=Date.now(),distance=Math.hypot(x-pointerX,y-pointerY),elapsed=now-lastHoverTime
             pointerX=x;pointerY=y;lastHoverTime=now
-            if(dragging || context.visible || !appService.preferences.autoMagnifier || !hoverEligible()){hoverDelay.stop();hoverZoom=false;return}
+            if(dragging || (context.visible || inspectionToolbar.menuVisible) || !appService.preferences.autoMagnifier || !hoverEligible()){hoverDelay.stop();hoverZoom=false;return}
             if(distance>6 || (distance>2 && elapsed<16))hoverZoom=false
             if(!hoverZoom)hoverDelay.restart()
         }
-        Timer {id:hoverDelay;interval:250;onTriggered:overlay.hoverZoom=overlay.visible && !overlay.dragging && !context.visible && appService.preferences.autoMagnifier && overlay.hoverEligible()}
+        Timer {id:hoverDelay;interval:250;onTriggered:overlay.hoverZoom=overlay.visible && !overlay.dragging && !(context.visible || inspectionToolbar.menuVisible) && appService.preferences.autoMagnifier && overlay.hoverEligible()}
         property bool fineAdjusting: false
         property bool zoomPinned: false
         property real magnification: appService.preferences.zoom
@@ -314,19 +398,22 @@ D.ApplicationWindow {
                 else notice="未能复制图片：请检查标注是否过密，或重试。当前内容已保留。"
                 focusCanvas();return
             }
-            const list=savedMarks.concat(hasResult?[currentMark()]:[])
+            const list=quickMarks().concat(hasResult?[currentMark()]:[])
+            if(annotationSessionActive){
+                if(capture.copyInspection(list,main.palette.window.hslLightness<0.5)){annotations.markExported();notice="已复制图片，可继续测量或标注。"}else notice="复制失败，当前内容已保留。"
+                focusCanvas();return
+            }
             if(capture.copyAnnotated(list,main.palette.window.hslLightness<0.5)){main.message="已复制标注截图";leave()}
             else {exportError="标注空间不足，未复制。请减少标注后重试。";Qt.callLater(function(){if(overlay.visible && overlay.exportError.length>0)context.popup()})}
         }
 
         // uos-design: allow-literal-color explicit user choice: white in dark appearance, black in light appearance.
         property color strokeColor: main.palette.window.hslLightness<0.5?"#ffffff":"#000000"
-        readonly property real handleSize: 6
+        readonly property real handleSize: 15
         readonly property real displayPixelRatio: Screen.devicePixelRatio
         readonly property real paintedHandleSize: Math.round(handleSize*displayPixelRatio)/displayPixelRatio
         function handlePosition(value){return Math.round((value-paintedHandleSize/2)*displayPixelRatio)/displayPixelRatio}
-        readonly property color handleColor: D.DTK.palette.highlight
-        onHandleColorChanged: ink.requestPaint()
+        readonly property bool showMeasurementHandles: hasResult && !(context.visible || inspectionToolbar.menuVisible) && !textPanel.visible && (inspection || dragging || fineAdjusting || measurementPointer.containsMouse && hoverEligible())
         onStrokeColorChanged: {ink.requestPaint();lensCrosshair.requestPaint()}
         property real pointerX: width / 2
         property real pointerY: height / 2
@@ -347,7 +434,7 @@ D.ApplicationWindow {
             clearHover();dragging=false;fineAdjusting=false;fineAdjustTimer.stop()
             hasResult=false;hideReadout=false;exportError="";ink.requestPaint()
         }
-        function copyValue(){if(!hasResult)return;if(inspection){notice=capture.copy(result)?"已复制："+result:"复制失败，当前内容已保留。";focusCanvas();return}capture.copy(result);main.message="已复制："+result;leave()}
+        function copyValue(){if(!hasResult)return;notice=capture.copy(result)?"已复制："+result:"复制失败，当前内容已保留。";focusCanvas()}
         function operationAt(x,y) {return hasResult?operationForMark(currentMark(),x,y):"new"}
         function operationForMark(m,x,y) {
             const ax=m.ax,ay=m.ay,bx=m.bx,by=m.by,mode=m.mode
@@ -365,7 +452,7 @@ D.ApplicationWindow {
         }
         function cursorFor(op) {
             if(op==="none")return Qt.ArrowCursor
-            if(op==="move")return Qt.SizeAllCursor
+            if(op==="move")return dragging?Qt.ClosedHandCursor:Qt.OpenHandCursor
             if(op==="l" || op==="r")return Qt.SizeHorCursor
             if(op==="t" || op==="b")return Qt.SizeVerCursor
             if(op==="start" || op==="end")return main.mode===3?Qt.SizeAllCursor:main.mode===1?Qt.SizeHorCursor:Qt.SizeVerCursor
@@ -376,7 +463,7 @@ D.ApplicationWindow {
             }
             return Qt.CrossCursor
         }
-        function leave() { inspection=false;invalidated=false;textPanel.visible=false;selectedId=0;annotations.clear();main.mode=appService.preferences.mode;savedMarks=[];hasResult=false;snapshot.source="";capture.release();clearHover();magnifying=false;dragging=false;fineAdjusting=false;fineAdjustTimer.stop();context.close();hide();if(main.fromShortcut)desktopShortcut.restoreFocus();else {main.show();main.requestActivate()} }
+        function leave() { settingsSuspended=false;inspection=false;annotationSessionActive=false;invalidated=false;textPanel.visible=false;selectedId=0;annotations.clear();main.mode=appService.preferences.mode;savedMarks=[];hasResult=false;snapshot.source="";capture.release();clearHover();magnifying=false;dragging=false;fineAdjusting=false;fineAdjustTimer.stop();context.close();inspectionToolbar.closeMenus();hide();if(main.fromShortcut)desktopShortcut.restoreFocus();else main.hide() }
         onActiveChanged: if(!active) {clearHover();magnifying=false;if(inspection && dragging){dragging=false;if(selectedId)syncObjects();else {hasResult=false;ink.requestPaint()}}else dragging=false;fineAdjusting=false}
         function nudge(dx,dy) {
             if(!hasResult || operation==="none" || operation==="new" || dragging)return
@@ -415,7 +502,8 @@ D.ApplicationWindow {
                 for(const m of marks){
                     const l=Math.min(m.ax,m.bx),t=Math.min(m.ay,m.by),w=Math.abs(m.bx-m.ax),h=Math.abs(m.by-m.ay)
                     if(m.mode===4)continue
-                    c.strokeStyle=(m.mode===0 || m.mode===3) && m.strokeColor?m.strokeColor:overlay.strokeColor;c.lineWidth=(m.mode===0||m.mode===3)?(m.strokeWidth||1):1;c.setLineDash(m.mode===0?(m.strokeStyle==="solid"?[]:[4/(m.strokeWidth||1),3/(m.strokeWidth||1)]):(m.mode<3?[4,3]:[]))
+                    const quickOutline=!overlay.inspection && m.mode<3 && !m.id
+                    c.strokeStyle=quickOutline?"white":(m.mode===0 || m.mode===3) && m.strokeColor?m.strokeColor:overlay.strokeColor;c.lineWidth=quickOutline?1:(m.mode===0||m.mode===3)?(m.strokeWidth||1):1;c.setLineDash(m.mode===0?(m.strokeStyle==="solid"?[]:[4/(m.strokeWidth||1),3/(m.strokeWidth||1)]):(m.mode<3?[4,3]:[]))
                     if(m.mode===0)c.strokeRect(l,t,w,h)
                     else if(m.mode===5){c.beginPath();c.arc(m.ax,m.ay,3,0,Math.PI*2);c.stroke()}
                     else {c.beginPath();c.moveTo(m.ax,m.ay);c.lineTo(m.bx,m.by);if(m.mode===3){const angle=Math.atan2(m.by-m.ay,m.bx-m.ax);c.moveTo(m.bx-10*Math.cos(angle-0.5),m.by-10*Math.sin(angle-0.5));c.lineTo(m.bx,m.by);c.lineTo(m.bx-10*Math.cos(angle+0.5),m.by-10*Math.sin(angle+0.5))}c.stroke()}
@@ -423,21 +511,23 @@ D.ApplicationWindow {
 
             }
         }
-        // Draw handles with the same scene-graph renderer as DTK's focus border.
+        // Reuse the screenshot recorder’s capture handle asset.
         Repeater {
-            model: !overlay.hasResult || main.mode>=4 ? [] : main.mode===0 ? [[overlay.ax,overlay.ay],[overlay.bx,overlay.ay],[overlay.ax,overlay.by],[overlay.bx,overlay.by]] : [[overlay.ax,overlay.ay],[overlay.bx,overlay.by]]
-            delegate: Rectangle {
+            model: !overlay.showMeasurementHandles || main.mode>=4 ? [] : main.mode===0 ? [[overlay.ax,overlay.ay],[(overlay.ax+overlay.bx)/2,overlay.ay],[overlay.bx,overlay.ay],[overlay.ax,(overlay.ay+overlay.by)/2],[overlay.bx,(overlay.ay+overlay.by)/2],[overlay.ax,overlay.by],[(overlay.ax+overlay.bx)/2,overlay.by],[overlay.bx,overlay.by]] : [[overlay.ax,overlay.ay],[overlay.bx,overlay.by]]
+            delegate: Image {
                 required property var modelData
                 x: overlay.handlePosition(modelData[0]); y: overlay.handlePosition(modelData[1])
                 width: overlay.paintedHandleSize; height: width
-                color: overlay.handleColor
+                z: 1
+                objectName: "measurementHandle"
+                source: "qrc:/third_party/deepin-screen-recorder/assets/image/other/node.svg"
             }
         }
         // Selection geometry stays in measurement coordinates; DTK owns focus styling.
         Item {
             id: selectionFocus
             objectName: "measurementSelectionFocus"
-            visible: overlay.hasResult && !context.visible && (overlay.operation==="move" || overlay.operation.length===2 || overlay.operation==="start" || overlay.operation==="end")
+            visible: overlay.inspection && overlay.hasResult && !(context.visible || inspectionToolbar.menuVisible) && (overlay.operation==="move" || overlay.operation.length===2 || overlay.operation==="start" || overlay.operation==="end")
             readonly property bool whole: overlay.operation==="move"
             readonly property bool start: overlay.operation==="start"
             x: whole ? Math.min(overlay.ax,overlay.bx) : overlay.handlePosition(start || overlay.operation.includes("l") ? overlay.ax : overlay.bx)
@@ -457,7 +547,7 @@ D.ApplicationWindow {
         }
         Rectangle {
             objectName: "measurementSelectedEdge"
-            visible: overlay.hasResult && !context.visible && ["l","r","t","b"].indexOf(overlay.operation)>=0
+            visible: overlay.inspection && overlay.hasResult && !(context.visible || inspectionToolbar.menuVisible) && ["l","r","t","b"].indexOf(overlay.operation)>=0
             readonly property bool verticalEdge: overlay.operation==="l" || overlay.operation==="r"
             width: verticalEdge ? DS.Style.control.focusBorderWidth : Math.abs(overlay.bx-overlay.ax)
             height: verticalEdge ? Math.abs(overlay.by-overlay.ay) : DS.Style.control.focusBorderWidth
@@ -466,7 +556,7 @@ D.ApplicationWindow {
             color: D.DTK.palette.highlight
         }
         Repeater {
-            model: capture.annotationLabels(overlay.inspection?overlay.paintedMarks():overlay.savedMarks,overlay.width,overlay.height,main.font)
+            model: capture.annotationLabels(overlay.inspection?overlay.paintedMarks():overlay.quickMarks(),overlay.width,overlay.height,main.font)
             delegate: D.FloatingPanel {
                 required property var modelData
                 objectName: "annotationReadout"
@@ -477,7 +567,7 @@ D.ApplicationWindow {
             }
         }
         Repeater {
-            model: overlay.inspection?annotations.marks.filter(m=>m.mode===4):[]
+            model: overlay.annotationSessionActive?annotations.marks.filter(m=>m.mode===4):[]
             delegate: D.Label {
                 required property var modelData
                 x:overlay.selectedId===modelData.id?overlay.ax:modelData.ax
@@ -488,28 +578,26 @@ D.ApplicationWindow {
                 font.family:modelData.fontFamily||main.font.family;font.pixelSize:modelData.fontPixels;font.bold:modelData.bold;color:modelData.color
             }
         }
-        D.FloatingPanel {
+        // Screenshot recorder TopTips: plain white dimensions above the selection.
+        D.Label {
             id: readout
-            visible: overlay.hasResult && main.mode<3 && !overlay.hideReadout && !magnifier.visible && (Math.min(overlay.ay,overlay.by)>height+10 || Math.max(overlay.ay,overlay.by)+height+10<overlay.height)
+            objectName: "measurementReadout"
+            visible: overlay.hasResult && main.mode<3 && !overlay.hideReadout
             z: 1
-            width: Math.min(overlay.width-8,readoutContent.implicitWidth+leftPadding+rightPadding)
-            height: readoutContent.implicitHeight+topPadding+bottomPadding
+            width: Math.min(overlay.width-8,implicitWidth)
+            height: implicitHeight
             x: Math.max(4,Math.min(overlay.width-width-4,Math.min(overlay.ax,overlay.bx)))
-            y: Math.min(overlay.ay,overlay.by)>height+10?Math.min(overlay.ay,overlay.by)-height-8:Math.max(overlay.ay,overlay.by)+8
-            palette: D.DTK.palette
-            contentItem: RowLayout {
-                id: readoutContent
-                spacing: DS.Style.control.spacing
-                D.Label { Layout.fillWidth: true; elide: Text.ElideRight; text: overlay.result; color: readout.palette.windowText }
-                D.ToolButton { visible: !overlay.inspection; text: "添加标注"; onClicked: overlay.continueInspection() }
-                D.ToolButton { objectName: "copyValueButton"; icon.width: 16; icon.height: 16; text: "复制"; onClicked: overlay.copyValue() }
-            }
+            y: Math.min(overlay.ay,overlay.by)>height+3?Math.min(overlay.ay,overlay.by)-height-3:Math.min(overlay.ay,overlay.by)+3
+            text: capture.measureCompact(overlay.ax,overlay.ay,overlay.bx,overlay.by,main.mode,logical.checked)
+            color: "white"
+            elide: Text.ElideRight
         }
         MouseArea {
+            id: measurementPointer
             objectName: "measurementPointer"
             anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton; hoverEnabled: true
             preventStealing: true
-            enabled: !overlay.invalidated
+            enabled: !overlay.invalidated && !appService.colorDialogVisible
             property bool pickingColor: overlay.inspection && overlay.tool===6
             property int canvasCursorShape: {
                 if(overlay.inspection && (overlay.tool===0 || overlay.tool===5)){
@@ -528,7 +616,7 @@ D.ApplicationWindow {
             onPressed: mouse => {
                 overlay.clearHover();overlay.pointerX=mouse.x;overlay.pointerY=mouse.y
                 if(textPanel.visible){overlay.saveText();return}
-                if(mouse.button===Qt.RightButton) { context.popup(mouse.x,mouse.y); return }
+                if(mouse.button===Qt.RightButton) { if(overlay.inspection)context.popup(mouse.x,mouse.y);return }
                 overlay.focusCanvas()
                 if(overlay.inspection){
                     if(overlay.tool===5 && !overlay.textHit(mouse.x,mouse.y)){overlay.openText(mouse.x,mouse.y,0);return}
@@ -564,6 +652,7 @@ D.ApplicationWindow {
                 overlay.lastX=x;overlay.lastY=y;ink.requestPaint()
             }
             onReleased: mouse => {
+                if(mouse.button===Qt.RightButton && !overlay.inspection){const point=Qt.point(mouse.x,mouse.y);Qt.callLater(function(){if(overlay.visible)inspectionToolbar.showContextMenu(point)});return}
                 if(mouse.button!==Qt.LeftButton || !overlay.dragging)return
                 overlay.clearHover();overlay.dragging=false
                 if(overlay.inspection){
@@ -577,18 +666,19 @@ D.ApplicationWindow {
             onCanceled: {overlay.clearHover();overlay.dragging=false;if(overlay.inspection){if(overlay.selectedId)overlay.syncObjects();else overlay.clearSelection()}}
 
         }
-        // Magnifier samples only the captured image, so it cannot change measurement coordinates.
-        Rectangle {
+        // Recorder-style 5px inset and 14px coordinate strip, with a 70px preview.
+        // Sampling and magnification stay on the original Capture image.
+        Item {
             id: magnifier
+            objectName: "measurementMagnifier"
             visible: overlay.lensVisible
             enabled: false
-            width: 144; height: 144
-            x: Math.max(4,Math.min(overlay.width-width-4,overlay.samplePoint.x+24+width<overlay.width?overlay.samplePoint.x+24:overlay.samplePoint.x-width-24))
-            y: Math.max(4,Math.min(overlay.height-height-4,overlay.samplePoint.y+24+height<overlay.height?overlay.samplePoint.y+24:overlay.samplePoint.y-height-24))
-            color: main.palette.window
-            border.color: main.palette.windowText; border.width: 1
+            readonly property int previewSize: 70
+            width: previewSize+10; height: previewSize+10
+            x: Math.max(4,Math.min(overlay.width-width-4,overlay.samplePoint.x+10+width<overlay.width?overlay.samplePoint.x+10:overlay.samplePoint.x-width-10))
+            y: Math.max(4,Math.min(overlay.height-height-4,overlay.samplePoint.y+15+height<overlay.height?overlay.samplePoint.y+15:overlay.samplePoint.y-height-15))
             Item {
-                anchors.fill: parent; anchors.margins: 1; clip: true
+                x:5;y:5;width:magnifier.previewSize;height:magnifier.previewSize;clip:true
                 Image {
                     source: snapshot.source; cache: false; smooth: false
                     width: overlay.width*overlay.magnification; height: overlay.height*overlay.magnification
@@ -599,11 +689,22 @@ D.ApplicationWindow {
                 Canvas {
                     id: lensCrosshair
                     anchors.fill: parent
+                    visible: overlay.colorSampling || overlay.inspection && overlay.tool===6
                     onPaint: {
                         const c=getContext("2d");c.clearRect(0,0,width,height)
                         c.strokeStyle=overlay.strokeColor;c.lineWidth=1
-                        c.beginPath();c.moveTo(width/2-12,height/2);c.lineTo(width/2+12,height/2);c.moveTo(width/2,height/2-12);c.lineTo(width/2,height/2+12);c.stroke()
+                        c.beginPath();c.moveTo(width/2-6,height/2);c.lineTo(width/2+6,height/2);c.moveTo(width/2,height/2-6);c.lineTo(width/2,height/2+6);c.stroke()
                     }
+                }
+            }
+            Rectangle {
+                x:5;y:5+magnifier.previewSize-height;width:magnifier.previewSize;height:14
+                color:Qt.rgba(0,0,0,125/255)
+                D.Label {
+                    anchors.fill:parent
+                    text: Math.floor((capture.geometry.x+overlay.samplePoint.x)*capture.pixels.width/Math.max(1,capture.geometry.width))+", "+Math.floor((capture.geometry.y+overlay.samplePoint.y)*capture.pixels.height/Math.max(1,capture.geometry.height))
+                    color:"white";font.pixelSize:9;elide:Text.ElideRight
+                    horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignTop
                 }
             }
         }
@@ -622,7 +723,7 @@ D.ApplicationWindow {
                 }
                 actions.push({label:"添加标注",action:"inspect"})
                 if(overlay.hasResult)actions.push({label:"保留当前标注，继续测量",action:"keep"})
-                if(overlay.hasResult || overlay.savedMarks.length>0)actions.push({label:"复制标注截图",action:"copyImage"})
+                if(overlay.hasResult || overlay.savedMarks.length>0 || overlay.annotationSessionActive)actions.push({label:"复制标注截图",action:"copyImage"})
                 if(overlay.savedMarks.length>0)actions.push({label:"撤销上一条标注",action:"undo"})
                 if(overlay.hasResult)actions.push({label:"重新测量当前选框",action:"reset"})
                 availableActions=actions
@@ -652,10 +753,10 @@ D.ApplicationWindow {
             }
             D.MenuSeparator {}
             D.Menu {
-                title: "测量单位"
+                title: logical.checked?"系统缩放("+Math.round(100*overlay.displayPixelRatio)+"%)":"屏幕原始像素"
                 D.MenuItem {
                     objectName: "logicalMeasurementUnit"
-                    text: "按系统缩放换算（当前 " + Math.round(100*capture.pixels.width/Math.max(1,capture.geometry.width)) + "%）"; checkable: true; checked: logical.checked
+                    text: "系统缩放("+Math.round(100*overlay.displayPixelRatio)+"%)"; checkable: true; checked: logical.checked
                     onTriggered: overlay.setMeasurementUnits(true)
                 }
                 D.MenuItem {
@@ -680,16 +781,20 @@ D.ApplicationWindow {
         readonly property int propertyMode: selectedId && selectedData.mode!==undefined ? selectedData.mode : tool===1?0:tool===4?3:tool===5?4:-1
         readonly property var activeStroke: propertyMode===0?rectangleStyle:selectedId?selectedData:arrowDefaults
         readonly property var toolbarState: ({
-            visible:visible && inspection && !context.visible && !appService.discardDialogVisible && !appService.colorDialogVisible && !overlay.savingImage,
-            enabled:!invalidated && !dragging, tool:tool, propertyMode:propertyMode,
-            selected:selectedId!==0, copyValue:(selectedId!==0 && main.mode!==3)||tool===6,
+            visible:visible && !context.visible && !appService.discardDialogVisible && !appService.colorDialogVisible && !overlay.savingImage,
+            enabled:!invalidated && !dragging, inspection:inspection, tool:tool, propertyMode:propertyMode,
+            hasResult:hasResult,hasMarks:quickMarks().length>0,selected:selectedId!==0, copyValue:inspection?((selectedId!==0 && main.mode!==3)||tool===6):hasResult,
             undo:annotations.canUndo, redo:annotations.canRedo, style:activeStroke,
             color:propertyMode===4?(textPanel.visible?editTextColor:selectedId?selectedData.color:textDefaults.color)||strokeColor:activeStroke.strokeColor||strokeColor,
             fontPixels:textPanel.visible?editFontPixels:selectedId && propertyMode===4?selectedData.fontPixels:textDefaults.fontPixels,
             bold:textPanel.visible?editBold:selectedId && propertyMode===4?selectedData.bold:textDefaults.bold,
-            logical:logical.checked, format:colorFormat, sample:tool===6?capture.colorText(capture.sample(pointerX,pointerY),colorFormat):"",
+            logical:logical.checked, scale:overlay.displayPixelRatio, format:colorFormat, sample:tool===6?capture.colorText(capture.sample(pointerX,pointerY),colorFormat):"",
             notice:notice, noticeAction:noticeAction, saveRetry:saveRetry, lastSavedImage:lastSavedImage, dark:main.palette.window.hslLightness<0.5
         })
+        Connections {
+            target:inspectionToolbar
+            function onMenuVisibleChanged(){if(inspectionToolbar.menuVisible)overlay.clearHover();else if(overlay.visible){overlay.requestActivate();overlay.focusCanvas()}}
+        }
         onToolbarStateChanged: Qt.callLater(syncToolbar)
         function syncToolbar(){inspectionToolbar.setState(overlay,toolbarState)}
         function setMeasurementUnits(value){
@@ -709,7 +814,9 @@ D.ApplicationWindow {
             if(immediate){saveText();if(!textPanel.visible)selectMark(id,"move")}
         }
         function nativeAction(name,value){
-            if(name==="tool")chooseTool(value)
+            if(name==="modeQuick")returnToMeasurement()
+            else if(name==="modeAnnotate")continueInspection()
+            else if(name==="tool")chooseTool(value)
             else if(name==="undo" || name==="redo")historyStep(name==="redo")
             else if(name==="delete")deleteSelected()
             else if(name==="copyImage")copyImage()
@@ -717,13 +824,20 @@ D.ApplicationWindow {
             else if(name=="retrySaveImage"){saveImageTo(true);return}
             else if(name=="openSavedLocation"){openSavedLocation();return}
             else if(name==="savePreferenceFailed")notice="保存位置设置未能写入，下次启动仍使用原设置。"
+            else if(name==="settings"){main.openSettings();return}
+            else if(name==="logical")setMeasurementUnits(value)
+            else if(name==="keep")keep()
+            else if(name==="reset")resetMeasurement()
             else if(name==="finish"){requestLeave("");return}
             else if(name==="copyValue"){
-                if(selectedId)copyValue()
+                if(!inspection || selectedId)copyValue()
                 else if(tool===6){const value=capture.colorText(capture.sample(pointerX,pointerY),colorFormat);notice=capture.copy(value)?"已复制："+value:"复制失败，当前内容已保留。"}
             }
             else if(name==="format"){appService.set("colorFormat",value);annotations.setColorFormat(value)}
-            else if(name==="customColor"){appService.chooseRectangleColor(overlay,activeStroke.strokeColor||strokeColor,selectedId);return}
+            else if(name==="customColor"){
+                if(textPanel.visible){saveText();if(textPanel.visible)return}
+                appService.chooseRectangleColor(overlay,toolbarState.color,selectedId);return
+            }
             else if(name==="strokeStyle" || name==="strokeWidth" || name==="color"){
                 if(propertyMode===4){
                     applyTextStyle("color",value)
@@ -766,18 +880,75 @@ D.ApplicationWindow {
                 color:overlay.editTextColor.length?overlay.editTextColor:overlay.strokeColor
             }
         }
+        property bool colorSampling: false
+        property color colorBeforeSampling: "white"
+        function finishColorSampling(accept,x,y){
+            if(!colorSampling)return
+            const draft=accept?capture.sample(x,y):colorBeforeSampling
+            customColor.color=draft
+            customColor.open()
+            colorSampling=false
+        }
+        Dcc.DccColorDialog {
+            id: customColor
+            objectName: "rectangleColorDialog"
+            parent: QQC.Overlay.overlay
+            anchors.centerIn: parent
+            popupType: QQC.Popup.Item
+            width: 274; height: 322
+            modal: true; focus: true
+            palette: main.palette
+            closePolicy: QQC.Popup.CloseOnEscape
+            onSampleRequested: {
+                overlay.colorBeforeSampling=color
+                overlay.colorSampling=true
+                close()
+                colorSampleArea.forceActiveFocus()
+            }
+            onAccepted: appService.finishRectangleColor(true,color)
+            onRejected: appService.finishRectangleColor(false,color)
+            onClosed: if(!overlay.colorSampling)appService.finishRectangleColor(false,color)
+        }
+        MouseArea {
+            id: colorSampleArea
+            objectName: "customColorSampleArea"
+            anchors.fill: parent
+            z: 10
+            visible: overlay.colorSampling
+            enabled: visible
+            hoverEnabled: true
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            cursorShape: Qt.CrossCursor
+            onVisibleChanged: if(visible)appService.setCanvasCursor(this,true,Qt.CrossCursor)
+            onPositionChanged: {overlay.pointerX=mouseX;overlay.pointerY=mouseY}
+            onClicked: mouse => overlay.finishColorSampling(mouse.button===Qt.LeftButton,mouse.x,mouse.y)
+            Keys.onEscapePressed: event => {overlay.finishColorSampling(false,0,0);event.accepted=true}
+        }
         Connections {
             target:appService
+            function onRectangleColorRequested(initial){overlay.requestActivate();customColor.color=initial;customColor.open();customColor.forceActiveFocus()}
             function onColorDialogVisibleChanged(){if(overlay.visible && !appService.colorDialogVisible && !overlay.savingImage){overlay.requestActivate();overlay.focusCanvas()}}
             function onRectangleColorSelected(objectId,color){
                 if(!overlay.inspection || overlay.invalidated)return
-                if(objectId){const m=annotations.marks.find(m=>m.id===objectId);if(m && m.mode===0)annotations.update(objectId,Object.assign({},m,{strokeColor:color.toString()}))}
+                if(objectId){
+                    const m=annotations.marks.find(m=>m.id===objectId)
+                    if(m)annotations.update(objectId,Object.assign({},m,m.mode===4?{color:color.toString()}:{strokeColor:color.toString()}))
+                }else if(overlay.propertyMode===4)overlay.applyTextStyle("color",color.toString())
+                else if(overlay.propertyMode===3)overlay.arrowDefaults=Object.assign({},overlay.arrowDefaults,{strokeColor:color.toString()})
                 else overlay.rectangleDefaults=Object.assign({},overlay.rectangleDefaults,{strokeColor:color.toString()})
                 ink.requestPaint()
             }
             function onDiscardDecision(discard){
                 if(discard)overlay.finishInspection()
-                else {overlay.pendingExit="";overlay.requestActivate();if(textPanel.visible)textInput.forceActiveFocus();else overlay.focusCanvas()}
+                else {overlay.pendingExit="";if(!overlay.visible){main.show();main.requestActivate();return}overlay.requestActivate();if(textPanel.visible)textInput.forceActiveFocus();else overlay.focusCanvas()}
+            }
+        }
+        Shortcut {
+            sequence: "Esc"; context: Qt.ApplicationShortcut
+            enabled: overlay.visible && appService.colorDialogVisible
+            onActivated: {
+                if(overlay.colorSampling)overlay.finishColorSampling(false,0,0)
+                else customColor.reject()
             }
         }
         Shortcut {sequence:"Esc";enabled:textPanel.visible && !appService.discardDialogVisible && !appService.colorDialogVisible && !overlay.savingImage;onActivated:{textPanel.visible=false;overlay.notice="已取消文字编辑。";overlay.focusCanvas()}}
@@ -785,9 +956,9 @@ D.ApplicationWindow {
         Shortcut {sequence:"Ctrl+Z";enabled:overlay.inspection && overlay.canvasKeys;onActivated:overlay.historyStep(false)}
         Shortcut {sequence:"Ctrl+Shift+Z";enabled:overlay.inspection && overlay.canvasKeys;onActivated:overlay.historyStep(true)}
         Shortcut {sequence:"Delete";enabled:overlay.inspection && overlay.canvasKeys;onActivated:overlay.deleteSelected()}
-        Shortcut { sequence: "Esc"; context: Qt.ApplicationShortcut; enabled: overlay.visible && !textPanel.visible && !appService.discardDialogVisible && !appService.colorDialogVisible && !overlay.savingImage && !context.visible; onActivated: overlay.requestLeave("") }
+        Shortcut { sequence: "Esc"; context: Qt.ApplicationShortcut; enabled: overlay.visible && !textPanel.visible && !appService.discardDialogVisible && !appService.colorDialogVisible && !overlay.savingImage && !(context.visible || inspectionToolbar.menuVisible); onActivated: overlay.requestLeave("") }
         Shortcut { sequence: "Return"; enabled: overlay.canvasKeys && !overlay.inspection && overlay.hasResult; onActivated: overlay.keep() }
-        Shortcut { sequence: "Ctrl+C"; enabled: overlay.canvasKeys && overlay.hasResult; onActivated: overlay.copyValue() }
+        Shortcut { sequence: "Ctrl+C"; enabled: overlay.canvasKeys && (overlay.hasResult || overlay.inspection && overlay.tool===6); onActivated: overlay.nativeAction("copyValue",null) }
         Shortcut { sequence: "H"; enabled: overlay.canvasKeys; onActivated: overlay.hideReadout=!overlay.hideReadout }
         Shortcut { sequence: "Left"; enabled: overlay.canvasKeys; onActivated: overlay.nudge(-1,0) }
         Shortcut { sequence: "Right"; enabled: overlay.canvasKeys; onActivated: overlay.nudge(1,0) }

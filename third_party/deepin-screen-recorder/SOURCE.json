@@ -20,7 +20,7 @@
     },
     "src/widgets/toolbutton.cpp": {
       "upstreamGitBlob": "4ec92c6085621d105ea40c0e065064358ca3cb04",
-      "localSha256": "b115b38d2d1af223867fad16383ca509d10cd341952c39c86d4c92e4b0cc48fe",
+      "localSha256": "ef82652daee9c45845702160de93f848b5dd4444e721efbc04c24f85cfcdcd18",
       "modified": true
     },
     "src/widgets/toolbutton.h": {
@@ -170,7 +170,7 @@
     },
     "src/widgets/savebutton.cpp": {
       "upstreamGitBlob": "996bbd56a0ef81ab3e72bde6bfbbb5d3099a9187",
-      "localSha256": "295983dd6e362c7886bad5f17f1547349c41bfed8e7d98a4c649f70b57c89ab6",
+      "localSha256": "7d82b445da526083a0df6ddaa29a30aac8a828a75ef219e1d92f31c077eddf0a",
       "modified": true
     },
     "src/widgets/savebutton.h": {
@@ -187,6 +187,40 @@
       "upstreamGitBlob": "f42d6fe8a87cc7b4f9523f59411a4a46a72b7b94",
       "localSha256": "92870a9b6360dd66b57873963b7b6fcd918f38a8557ac59bbfc0f258d675b02e",
       "modified": true
+    }
+  },
+  "toolbarBaseAdaptation": {
+    "tag": "6.6.39",
+    "commit": "1b34a5d70a8d237d7e2a72a09ff7f66bf18be64c",
+    "upstreamSources": [
+      "src/widgets/toolbar.cpp",
+      "src/widgets/toolbar.h",
+      "src/widgets/sidebar.cpp"
+    ],
+    "scope": "ToolBarWidget surface constructor and layout; SideBarWidget surface configuration and horizontal margins. Recorder MainWindow/SubToolWidget business dependencies are replaced with the existing InspectionToolbar row and actions. No custom paintEvent, additional frame or graphics effect.",
+    "files": {
+      "src/widgets/toolbar.h": {
+        "localSha256": "f88de6d6616f1f0c4c2c0d8d01703aba273aac944d60d5cff8b5f6ea32743def",
+        "modified": true
+      },
+      "src/widgets/toolbar.cpp": {
+        "localSha256": "9807e0295dad524e72d8ef7b4396de342be7103da0babc6533d126a71cf9a02c",
+        "modified": true
+      }
+    }
+  },
+  "tooltipAdaptation": {
+    "commit": "1b34a5d70a8d237d7e2a72a09ff7f66bf18be64c",
+    "positionSource": "src/widgets/filter.cpp",
+    "files": {
+      "src/widgets/tooltips.h": {
+        "localSha256": "b6398b40191fcfd833395826e9e0b92ff64d96e130b1576d84d8134f1b92680b",
+        "modified": false
+      },
+      "src/widgets/tooltips.cpp": {
+        "localSha256": "f1b749fa9734177c056be4895e6d569c5ea6aa8d818c520d49177e5b36b3d345",
+        "modified": true
+      }
     }
   }
 }

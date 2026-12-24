@@ -120,7 +120,7 @@ void SaveButton::paintEvent(QPaintEvent *event)
     QRect rect = this->rect();
     
     if (!m_saveIcon.isNull()) {
-        int iconSize = 24;
+        int iconSize = 16;
         int iconX = kLeftPadding + (kSaveAreaWidth - kLeftPadding - iconSize) / 2;
         int iconY = (rect.height() - iconSize) / 2;
         QRect iconRect(iconX, iconY, iconSize, iconSize);
@@ -134,7 +134,7 @@ void SaveButton::paintEvent(QPaintEvent *event)
     }
     
     if (!m_listIcon.isNull()) {
-        int iconSize = 12;
+        int iconSize = 10;
         int iconX = kSaveAreaWidth + (kListAreaWidth - iconSize) / 2;
         int iconY = (rect.height() - iconSize) / 2;
         QRect iconRect(iconX, iconY, iconSize, iconSize);

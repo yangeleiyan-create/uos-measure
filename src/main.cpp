@@ -1,3 +1,4 @@
+#include "NativeCheckBox.h"
 #include <QGuiApplication>
 #include <QIcon>
 #include <QQmlApplicationEngine>
@@ -53,6 +54,7 @@ int main(int argc,char **argv){
     QObject::connect(&service,&AppService::preferencesChanged,&inspectionToolbar,[&]{QTimer::singleShot(0,&inspectionToolbar,[&]{inspectionToolbar.reloadSaveOptions(service.preferences().value("saveOptions").toMap());});});
     QObject::connect(&capture,&Capture::captured,&inspectionToolbar,[&]{inspectionToolbar.setBackground(provider->image,capture.geometry());});
     QObject::connect(&capture,&Capture::ready,&inspectionToolbar,[&]{if(capture.pixels().isEmpty())inspectionToolbar.setBackground({},{});});
+    qmlRegisterType<NativeCheckBox>("UosMeasure.Native",1,0,"NativeCheckBox");
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty("inspectionToolbar",&inspectionToolbar);
     engine.addImageProvider("snapshot",provider);
@@ -62,7 +64,8 @@ int main(int argc,char **argv){
     engine.rootContext()->setContextProperty("appService",&service);
     QObject::connect(&engine,&QQmlApplicationEngine::objectCreationFailed,&app,[]{QGuiApplication::exit(1);},Qt::QueuedConnection);
     engine.load(QUrl("qrc:/qml/Main.qml"));
-    QObject::connect(&server,&QLocalServer::newConnection,&engine,[&]{auto socket=server.nextPendingConnection();QObject::connect(socket,&QLocalSocket::readyRead,&engine,[&,socket]{auto message=socket->readAll();if(!engine.rootObjects().isEmpty())QMetaObject::invokeMethod(engine.rootObjects().first(),message=="settings"?"openSettings":"showMain");socket->disconnectFromServer();});QObject::connect(socket,&QLocalSocket::disconnected,socket,&QObject::deleteLater);});
+    QObject::connect(&server,&QLocalServer::newConnection,&engine,[&]{auto socket=server.nextPendingConnection();QObject::connect(socket,&QLocalSocket::readyRead,&engine,[&,socket]{auto message=socket->readAll();if(!engine.rootObjects().isEmpty()){auto root=engine.rootObjects().first();if(message=="settings")QMetaObject::invokeMethod(root,"openSettings");else QMetaObject::invokeMethod(root,"startMeasurement",Q_ARG(QVariant,true));}socket->disconnectFromServer();});QObject::connect(socket,&QLocalSocket::disconnected,socket,&QObject::deleteLater);});
     if(app.arguments().contains("--settings")&&!engine.rootObjects().isEmpty())QTimer::singleShot(150,&engine,[&]{QMetaObject::invokeMethod(engine.rootObjects().first(),"openSettings");});
+    else if(!service.background()&&!engine.rootObjects().isEmpty())QTimer::singleShot(150,&engine,[&]{QMetaObject::invokeMethod(engine.rootObjects().first(),"startMeasurement",Q_ARG(QVariant,true));});
     return app.exec();
 }

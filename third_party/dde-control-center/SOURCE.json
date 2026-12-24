@@ -1,0 +1,16 @@
+{
+  "repository": "https://github.com/linuxdeepin/dde-control-center",
+  "tag": "6.1.89",
+  "license": "GPL-3.0-or-later",
+  "source_directory": "src/plugin-personalization/qml",
+  "sha256": {
+    "DccColorDialog.qml.source": "b499ac2e22b4f595632c799355303c7fb6ab0a520e319cf5a6a3c9b3a28d3e7c",
+    "DccSaturationLightnessPicker.qml.source": "acd6085c210fcd9c96eec095b4186d4ea12b7d0e200dc64b95d93129f87c50c5"
+  },
+  "commit": "dc485c1f0607928a457fb7ac2da79700a9033ad1",
+  "icon": {
+    "upstream": "src/plugin-personalization/operation/qrc/icons/color_extractor.dci",
+    "retrieval": "Extracted unchanged from installed dde-control-center 6.1.89 resource :/dsg/icons/color_extractor.dci",
+    "sha256": "7d5676cfe7cc9c9259a584da6a0424b61085131229a58af6b72e25d168556048"
+  }
+}

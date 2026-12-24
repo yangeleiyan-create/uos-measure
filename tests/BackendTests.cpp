@@ -44,6 +44,13 @@ private slots:
         PreferenceStore restored(file);QCOMPARE(restored.values()["saveOptions"].toMap(),options);QCOMPARE(restored.values()["lastSavedImage"].toString(),QString("/tmp/中文路径/测量.png"));
         QVERIFY(!restored.set("saveOptions",QVariantMap{{"save_ways",42}}));QCOMPARE(restored.values()["saveOptions"].toMap(),options);
     }
+    void closeActionPersistence(){
+        QTemporaryDir dir;const QString path=dir.filePath("close.ini");
+        {QSettings old(path,QSettings::IniFormat);old.setValue("stay",true);}
+        PreferenceStore store(path);QCOMPARE(store.values()["closeAction"].toInt(),0);
+        QVERIFY(store.set("closeAction",2));PreferenceStore restored(path);QCOMPARE(restored.values()["closeAction"].toInt(),2);
+        QVERIFY(!restored.set("closeAction",3));QCOMPARE(restored.values()["closeAction"].toInt(),2);
+    }
     void nativeSettingsRoundTrip(){
         DesktopShortcut shortcut;AppService service(&shortcut);service.set("theme",qEnvironmentVariableIsSet("MEASURE_TEST_DARK")?2:1);QQuickWindow parent;parent.resize(800,600);
         service.showSettings(&parent);
@@ -52,6 +59,7 @@ private slots:
         for(auto widget:QApplication::topLevelWidgets())if(widget->objectName()=="settingsWindow")dialog=qobject_cast<Dtk::Widget::DSettingsDialog*>(widget);
         QVERIFY(dialog);QVERIFY(dialog->isVisible());QVERIFY(dialog->styleSheet().isEmpty());
         QVERIFY(dialog->findChild<QWidget*>("OptionShortcutEdit"));
+        model->setOption("general.behavior.closeAction",2);QCOMPARE(service.preferences()["closeAction"].toInt(),2);service.set("closeAction",0);QCOMPARE(model->value("general.behavior.closeAction").toInt(),0);
         model->setOption("measurement.lens.zoom",2);QCOMPARE(service.preferences()["zoom"].toInt(),8);
         service.set("zoom",2);QCOMPARE(model->value("measurement.lens.zoom").toInt(),0);
         model->setOption("measurement.units.logical",0);QCOMPARE(service.preferences()["logical"].toBool(),false);
@@ -61,15 +69,18 @@ private slots:
         service.hideSettings();QVERIFY(!dialog->isVisible());service.showSettings(&parent);QTest::keyClick(dialog,Qt::Key_Escape);QVERIFY(!dialog->isVisible());
     }
     void rectangleColorDialog(){
-        QTranslator translator;translator.load(QLocale("zh_CN"),"qtbase","_",QLibraryInfo::path(QLibraryInfo::TranslationsPath));qApp->installTranslator(&translator);
-        DesktopShortcut shortcut;AppService service(&shortcut);service.set("theme",qEnvironmentVariableIsSet("MEASURE_TEST_DARK")?2:1);QQuickWindow parent;parent.resize(800,600);
-        QSignalSpy picked(&service,&AppService::rectangleColorSelected);service.chooseRectangleColor(&parent,QColor("#e02020"),7);
-        QColorDialog *dialog=nullptr;for(auto widget:QApplication::topLevelWidgets())if(widget->objectName()=="rectangleColorDialog")dialog=qobject_cast<QColorDialog*>(widget);
-        QVERIFY(dialog);QCOMPARE(dialog->currentColor(),QColor("#e02020"));QVERIFY(dialog->styleSheet().isEmpty());
-        const QString dir=qEnvironmentVariable("MEASURE_TEST_ARTIFACTS");if(!dir.isEmpty()){QDir().mkpath(dir);QTest::qWait(100);dialog->grab().save(dir+"/rectangle-color-dialog.png");}
-        dialog->reject();QCOMPARE(picked.size(),0);
-        service.chooseRectangleColor(&parent,QColor("#e02020"),8);dialog->setCurrentColor(QColor("#3060c0"));dialog->accept();
+        DesktopShortcut shortcut;AppService service(&shortcut);QQuickWindow parent;
+        QSignalSpy requested(&service,&AppService::rectangleColorRequested);
+        QSignalSpy picked(&service,&AppService::rectangleColorSelected);
+        service.chooseRectangleColor(nullptr,QColor("#e02020"),7);QCOMPARE(requested.size(),0);
+        service.chooseRectangleColor(&parent,QColor("#e02020"),7);
+        QVERIFY(service.colorDialogVisible());QCOMPARE(requested.size(),1);
+        QCOMPARE(requested[0][0].value<QColor>(),QColor("#e02020"));
+        service.chooseRectangleColor(&parent,QColor("#ffffff"),99);QCOMPARE(requested.size(),1);
+        service.finishRectangleColor(false,QColor("#3060c0"));QVERIFY(!service.colorDialogVisible());QCOMPARE(picked.size(),0);
+        service.chooseRectangleColor(&parent,QColor("#e02020"),8);service.finishRectangleColor(true,QColor("#3060c0"));
         QCOMPARE(picked.size(),1);QCOMPARE(picked[0][0].toInt(),8);QCOMPARE(picked[0][1].value<QColor>(),QColor("#3060c0"));
+        service.finishRectangleColor(true,QColor("#ffffff"));QCOMPARE(picked.size(),1);
     }
     void nativePickerCursor(){
         if(qEnvironmentVariableIsEmpty("DISPLAY"))QSKIP("Requires desktop cursor theme");
@@ -155,7 +166,7 @@ private slots:
     void failedWritePreservesValues(){QTemporaryDir dir;const QString path=dir.filePath("directory");QDir().mkpath(path);PreferenceStore store(path);QVERIFY(!store.set("zoom",8));QCOMPARE(store.values()["zoom"].toInt(),4);}
     void repairedStorageCanBeRetried(){QTemporaryDir dir;const QString path=dir.filePath("directory");QDir().mkpath(path);PreferenceStore store(path);QVERIFY(!store.set("zoom",8));QVERIFY(QDir().rmdir(path));QVERIFY(store.set("zoom",8));QCOMPARE(store.values()["zoom"].toInt(),8);}
     void unsupportedCaptureFailsSafely(){SnapshotProvider provider;Capture capture(&provider);QSignalSpy failed(&capture,&Capture::failed);capture.begin();QCOMPARE(failed.size(),1);QVERIFY(provider.image.isNull());capture.finish();}
-    void iniBooleansSurviveReload(){QTemporaryDir dir;const QString path=dir.filePath("s.ini");QFile file(path);QVERIFY(file.open(QIODevice::WriteOnly));file.write("[General]\nlogical=true\nstay=false\n");file.close();PreferenceStore store(path);QVERIFY(store.values()["logical"].toBool());QVERIFY(!store.values()["stay"].toBool());}
+    void iniBooleansSurviveReload(){QTemporaryDir dir;const QString path=dir.filePath("s.ini");QFile file(path);QVERIFY(file.open(QIODevice::WriteOnly));file.write("[General]\nlogical=true\nstartup=false\n");file.close();PreferenceStore store(path);QVERIFY(store.values()["logical"].toBool());QVERIFY(!store.values()["startup"].toBool());}
     void pixelConversions(){QCOMPARE(Capture::formatMeasurement(200,150,100,100,0,false,{800,800},{1000,1000}),QString("宽 125 px × 高 63 px"));QCOMPARE(Capture::formatMeasurement(100,100,200,150,0,true,{800,800},{1600,1600}),QString("宽 100 px × 高 50 px"));QCOMPARE(Capture::formatMeasurement(100,100,200,150,1,false,{800,800},{1600,1600}),QString("水平间距 200 px"));QCOMPARE(Capture::formatMeasurement(100,100,200,150,2,false,{800,800},{1600,1600}),QString("垂直间距 100 px"));}
     void bottomExportsRemainComplete(){SnapshotProvider provider;provider.image=QImage(640,480,QImage::Format_RGB32);provider.image.fill(Qt::gray);Capture capture(&provider);QVariantList marks;for(int i=0;i<5;++i)marks<<QVariantMap{{"ax",0.1},{"ay",0.99},{"bx",0.4},{"by",0.99},{"mode",1},{"logical",false}};QVERIFY(!capture.annotatedImage(marks).isNull());QVERIFY(!capture.annotatedImage(marks,true).isNull());}
     void crowdedExportFailsInsteadOfClipping(){SnapshotProvider provider;provider.image=QImage(320,80,QImage::Format_RGB32);Capture capture(&provider);QVariantList marks;for(int i=0;i<20;++i)marks<<QVariantMap{{"ax",0.1},{"ay",0.99},{"bx",0.4},{"by",0.99},{"mode",1},{"logical",false}};QVERIFY(capture.annotatedImage(marks).isNull());}
@@ -173,5 +184,9 @@ private slots:
     }
     void emptyExportDoesNotTouchClipboard(){SnapshotProvider provider;Capture capture(&provider);QVERIFY(!capture.copyAnnotated({}));}
 };
-QTEST_MAIN(BackendTests)
+int main(int argc,char **argv){
+    // Test themes must not persist through DTK DConfig into the desktop session.
+    Dtk::Gui::DGuiApplicationHelper::setAttribute(Dtk::Gui::DGuiApplicationHelper::DontSaveApplicationTheme,true);
+    QApplication app(argc,argv);BackendTests tests;return QTest::qExec(&tests,argc,argv);
+}
 #include "BackendTests.moc"

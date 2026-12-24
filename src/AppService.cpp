@@ -65,6 +65,8 @@ void AppService::updateShortcutRecording(){
 bool AppService::eventFilter(QObject *object,QEvent *event){
     if(object==settingsDialog.get() && (event->type()==QEvent::WindowDeactivate || event->type()==QEvent::Hide))
         shortcut->setRecording(false,preferences().value("shortcut").toString());
+    if(object==settingsDialog.get() && event->type()==QEvent::Hide)
+        QTimer::singleShot(0,this,[this]{emit settingsClosed();});
     if(object==settingsDialog.get() && event->type()==QEvent::WindowActivate)
         QTimer::singleShot(0,this,&AppService::updateShortcutRecording);
     return QObject::eventFilter(object,event);
@@ -155,10 +157,11 @@ void AppService::showSettings(QQuickWindow *parent){
           "name": "启动与关闭",
           "options": [
             {
-              "key": "stay",
-              "text": "关闭主窗口后留在托盘",
-              "type": "checkbox",
-              "default": true
+              "key": "closeAction",
+              "name": "关闭主窗口时",
+              "type": "combobox",
+              "items": ["每次询问", "最小化到系统托盘", "退出应用"],
+              "default": 0
             },
             {
               "key": "startup",
@@ -197,11 +200,9 @@ void AppService::showSettings(QQuickWindow *parent){
             return qMakePair(static_cast<QWidget*>(label),static_cast<QWidget*>(nullptr));
         }));
         syncSettings();
-        settingsModel->setOption("general.behavior.trayNote",trayAvailable()?"关闭窗口后仍可通过快捷键开始测量。":"当前系统托盘不可用，关闭主窗口将退出应用。");
+        settingsModel->setOption("general.behavior.trayNote",trayAvailable()?"可在关闭时选择最小化到托盘或退出；选择“不再询问”后，可在这里修改。":"当前系统托盘不可用，关闭时会提示选择退出。");
         settingsModel->setOption("shortcuts.global.status",shortcut->status());
         settingsDialog->updateSettings(settingsModel);
-        for(auto check:settingsDialog->findChildren<QCheckBox*>())
-            if(check->text()==QStringLiteral("关闭主窗口后留在托盘"))check->setEnabled(trayAvailable());
         for(auto combo:settingsDialog->findChildren<QComboBox*>()){
             if(combo->findText("按系统缩放换算")>=0)combo->setToolTip("界面走查用换算尺寸；检查截图像素用原始像素。");
             if(combo->findText("4 倍")>=0)combo->setToolTip("仅放大局部预览，不影响测量数值。");

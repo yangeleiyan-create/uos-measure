@@ -25,7 +25,7 @@ SSH 能执行命令、构建、启动程序和读取日志，但不会自动把 
 | Mac Codex | 当前可用 | 不需要更换开发入口 |
 | Mac SSH、rsync | 已存在 | 不需要 |
 | Mac Git | Codex 内置 Git 可用；系统 Git 之前提示缺少 Command Line Tools | 初期使用现有工具；以后需要普通终端开发时再安装 Apple Command Line Tools |
-| UOS SSH | `lenovo-uos` 免密码连接成功 | 当前不需要重新配置 |
+| UOS SSH | `<本地配置的SSH别名>` 免密码连接成功 | 当前不需要重新配置 |
 | UOS 系统与桌面 | UOS 25 Professional，x86_64，Deepin X11 | 符合首版目标 |
 | Qt6 | 6.8.0；base/declarative 开发包已安装 | 不需要重复安装 Qt SDK |
 | QML 基础模块 | QtQuick、Controls、Layouts、Window、Effects 等存在 | 最小工程中核对实际 imports |
@@ -46,7 +46,7 @@ SSH 能执行命令、构建、启动程序和读取日志，但不会自动把 
 已执行模拟安装：
 
 ```bash
-ssh lenovo-uos 'apt-get -s install libdtk6core-dev libdtk6gui-dev libdtk6declarative-dev'
+ssh <本地配置的SSH别名> 'apt-get -s install libdtk6core-dev libdtk6gui-dev libdtk6declarative-dev'
 ```
 
 当前仓库候选版本为 DTK core/gui 6.7.44，declarative 6.7.44.1-1。模拟结果是新增 5 个包、升级 10 个包、删除 0 个包；升级包含现有 DTK 运行库和相关样式模块。
@@ -107,7 +107,7 @@ Mac 的 Git 仓库为维护入口。UOS 项目目录采用用户 home 下独立�
 从 Mac 执行只读连接检查：
 
 ```bash
-ssh -o BatchMode=yes lenovo-uos 'whoami; qmake6 -query QT_VERSION; cmake --version'
+ssh -o BatchMode=yes <本地配置的SSH别名> 'whoami; qmake6 -query QT_VERSION; cmake --version'
 ```
 
 当前已成功。之后补齐 DTK 开发包，验证 CMake 能发现所需 Qt/DTK 模块；包名与 CMake target 以安装后的实际配置为准，不盲猜。

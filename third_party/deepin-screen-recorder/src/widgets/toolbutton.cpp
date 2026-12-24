@@ -150,6 +150,23 @@ void ToolButton::paintEvent(QPaintEvent *event)
 
     const bool hasMenu = menu();
     const bool isColorButton = property("name").isValid();
+    const bool compactMenu = hasMenu && property("compactMenuSpacing").toBool();
+    // Requested compact geometry; native text and the user-provided arrow SVG.
+    const auto drawCompactMenu = [&] {
+        auto label=opt;
+        const int textWidth=fontMetrics().horizontalAdvance(text());
+        label.features=QStyleOptionToolButton::None;
+        label.rect=QRect(6,0,textWidth,height());
+        style()->drawControl(QStyle::CE_ToolButtonLabel,&label,&p,this);
+        const QRect arrowRect(6+textWidth+4,(height()-16)/2,16,16);
+        static const QIcon arrowIcon(":/assets/icons/unit-arrow-down.svg");
+        QPixmap arrow=arrowIcon.pixmap(QSize(16,16),devicePixelRatioF());
+        QPainter tint(&arrow);
+        tint.setCompositionMode(QPainter::CompositionMode_SourceIn);
+        tint.fillRect(arrow.rect(),opt.palette.color(isEnabled()?QPalette::Active:QPalette::Disabled,QPalette::ButtonText));
+        tint.end();
+        p.drawPixmap(arrowRect,arrow);
+    };
     
     if (hasMenu) {
         opt.features &= ~QStyleOptionToolButton::HasMenu;
@@ -191,6 +208,8 @@ void ToolButton::paintEvent(QPaintEvent *event)
         if (m_menuActive && !property("name").isValid()) {
             bg = bg.lighter(110);
         }
+        if (compactMenu)
+            bg=palette().color(QPalette::Window).lightness()>128?QColor(0,0,0,51):QColor(255,255,255,25);
         p.setBrush(bg);
         
         if (isColorButton) {
@@ -210,6 +229,11 @@ void ToolButton::paintEvent(QPaintEvent *event)
             opt.palette.setColor(QPalette::ButtonText, Qt::white);
             opt.palette.setColor(QPalette::WindowText, Qt::white);
             opt.palette.setColor(QPalette::Text, Qt::white);
+            if (compactMenu) {
+                opt.palette.setColor(QPalette::ButtonText,palette().highlight().color());
+                opt.palette.setColor(QPalette::WindowText,palette().highlight().color());
+                opt.palette.setColor(QPalette::Text,palette().highlight().color());
+            }
 
             if (!opt.icon.isNull()) {
                 const QSize targetIconSize = opt.iconSize.isValid() ? opt.iconSize : QSize(16, 16);
@@ -236,7 +260,13 @@ void ToolButton::paintEvent(QPaintEvent *event)
 
             opt.state &= ~QStyle::State_MouseOver;
             opt.state &= ~QStyle::State_Sunken;
-            style()->drawControl(QStyle::CE_ToolButtonLabel, &opt, &p, this);
+            // Keep the native split-menu arrow and label lane while its menu is open.
+            if (compactMenu)
+                drawCompactMenu();
+            else if (hasMenu && popupMode() == QToolButton::MenuButtonPopup)
+                style()->drawComplexControl(QStyle::CC_ToolButton, &opt, &p, this);
+            else
+                style()->drawControl(QStyle::CE_ToolButtonLabel, &opt, &p, this);
         }
         if (m_showRedDot) {
             drawRedDot(p, opt, iconRect);
@@ -287,7 +317,10 @@ void ToolButton::paintEvent(QPaintEvent *event)
     } else if (hasMenu) {
         opt.state &= ~QStyle::State_MouseOver;
         opt.state &= ~QStyle::State_Sunken;
-        style()->drawComplexControl(QStyle::CC_ToolButton, &opt, &p, this);
+        if (compactMenu)
+            drawCompactMenu();
+        else
+            style()->drawComplexControl(QStyle::CC_ToolButton, &opt, &p, this);
     } else {
         // disabled 状态：根据背景亮度对图标着色
         if (!isEnabled() && !opt.icon.isNull()) {

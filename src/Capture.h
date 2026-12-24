@@ -91,13 +91,15 @@ public:
         if(QGuiApplication::platformName()!="xcb" && QGuiApplication::platformName()!="dxcb"){emit failed("当前仅支持 X11 屏幕测量，暂不支持 Wayland。");return;}
         active=true;captureTimer.start(250);
     }
-    static QString formatMeasurement(double x1,double y1,double x2,double y2,int mode,bool logical,QSize geometry,QSize pixels){
+    static QString formatMeasurement(double x1,double y1,double x2,double y2,int mode,bool logical,QSize geometry,QSize pixels,bool compact=false){
         double sx=logical?1.0:double(pixels.width())/qMax(1,geometry.width());
         double sy=logical?1.0:double(pixels.height())/qMax(1,geometry.height());
         auto x=qRound(qAbs(x2-x1)*sx), y=qRound(qAbs(y2-y1)*sy);
+        if(compact)return mode==0?QString("%1X%2").arg(x).arg(y):QString::number(mode==1?x:y);
         return mode==0?QString("宽 %1 px × 高 %2 px").arg(x).arg(y):QString("%1间距 %2 px").arg(mode==1?"水平":"垂直").arg(mode==1?x:y);
     }
     Q_INVOKABLE QString measure(double x1,double y1,double x2,double y2,int mode,bool logical){return formatMeasurement(x1,y1,x2,y2,mode,logical,bounds.size(),pixels());}
+    Q_INVOKABLE QString measureCompact(double x1,double y1,double x2,double y2,int mode,bool logical){return formatMeasurement(x1,y1,x2,y2,mode,logical,bounds.size(),pixels(),true);}
     Q_INVOKABLE bool copy(const QString &text){auto clipboard=QGuiApplication::clipboard();if(!clipboard)return false;clipboard->setText(text);return true;}
     static QString sequenceText(int number){
         if(number>=1 && number<=20)return QString(QChar(0x2460+number-1));

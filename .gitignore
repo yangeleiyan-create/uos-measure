@@ -11,3 +11,6 @@ dist/
 .agents/skills/
 work/
 *.log
+
+# Private conversation handoff notes
+docs/development-handoff-*.md

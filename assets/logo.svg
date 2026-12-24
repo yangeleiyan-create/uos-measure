@@ -1,6 +1,100 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#40caff"/><stop offset="1" stop-color="#0866ed"/></linearGradient><linearGradient id="ruler" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#e1edff"/></linearGradient></defs>
-<rect x="12" y="14" width="104" height="104" rx="18" fill="#14499a" opacity=".12"/>
-<rect x="12" y="12" width="104" height="104" rx="18" fill="url(#bg)"/>
-<g transform="rotate(-35 64 64)"><rect x="26" y="49" width="76" height="30" rx="5" fill="#155bb4" opacity=".2"/><rect x="26" y="46" width="76" height="30" rx="5" fill="url(#ruler)"/><path d="M39 47v14m13-14v8m13-8v14m13-14v8m13-8v14" fill="none" stroke="#2578d7" stroke-width="3"/></g>
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="48px" height="48px" viewBox="0 0 48 48" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <defs>
+        <path d="M48,48 L0,48 L0,0 L48,0 Z" id="path-ihorhe5s_y-1"></path>
+        <path d="M35.0141651,1.68086987 C37.2144716,1.77173692 39.2967368,1.97672845 41.2665441,2.3953125 L41.2665441,17.1609375 C41.0780606,16.9015482 40.8853106,16.6510517 40.6882827,16.4093305 L40.6875,22.2845 L41.2822266,21.9760519 L41.2822266,41.0235042 L3.1977244e-08,41.7102398 L3.1977244e-08,32.4555868 C0.291319621,32.533562 0.661496766,32.6077274 1.09823222,32.676909 L1.36835957,32.7178373 L1.34114008,32.4393266 C1.33815304,32.4026756 1.33539479,32.3659557 1.33286762,32.3291688 C1.31940265,32.1331347 1.3125,31.9352934 1.3125,31.7358398 L1.3125,1.3125 L40.6875,1.3125 C38.7026117,1.43662511 36.8125314,1.55035658 35.0141651,1.68086987 Z" id="path-ihorhe5s_y-2"></path>
+        <rect id="path-ihorhe5s_y-3" x="0" y="0" width="39.375" height="38.8828125" rx="8.45947266"></rect>
+        <linearGradient x1="5.0245098%" y1="6.303125%" x2="104.656863%" y2="111.225%" id="linearGradient-ihorhe5s_y-5">
+            <stop stop-color="#41D6F5" offset="0%"></stop>
+            <stop stop-color="#0679F8" offset="38%"></stop>
+            <stop stop-color="#0647EF" offset="70%"></stop>
+            <stop stop-color="#5031FF" offset="100%"></stop>
+        </linearGradient>
+        <linearGradient x1="-6.55737705%" y1="42.6598558%" x2="105.216095%" y2="72.2818028%" id="linearGradient-ihorhe5s_y-6">
+            <stop stop-color="#75E7F5" offset="0%"></stop>
+            <stop stop-color="#398EFF" offset="50%"></stop>
+            <stop stop-color="#0757E9" offset="100%"></stop>
+        </linearGradient>
+        <linearGradient x1="2.02527627%" y1="61.0271554%" x2="100%" y2="42.7106201%" id="linearGradient-ihorhe5s_y-7">
+            <stop stop-color="#0B50F7" offset="0%"></stop>
+            <stop stop-color="#1B38F0" offset="100%"></stop>
+        </linearGradient>
+        <filter x="-63.5%" y="-26.8%" width="277.8%" height="166.1%" filterUnits="objectBoundingBox" id="filter-ihorhe5s_y-8">
+            <feOffset dx="3" dy="2" in="SourceAlpha" result="shadowOffsetOuter1"></feOffset>
+            <feGaussianBlur stdDeviation="3" in="shadowOffsetOuter1" result="shadowBlurOuter1"></feGaussianBlur>
+            <feColorMatrix values="0 0 0 0 0   0 0 0 0 0.130409561   0 0 0 0 0.575710503  0 0 0 1 0" type="matrix" in="shadowBlurOuter1" result="shadowMatrixOuter1"></feColorMatrix>
+            <feMerge>
+                <feMergeNode in="shadowMatrixOuter1"></feMergeNode>
+                <feMergeNode in="SourceGraphic"></feMergeNode>
+            </feMerge>
+        </filter>
+        <linearGradient x1="48.4046549%" y1="119.91342%" x2="75.4444025%" y2="44.8773449%" id="linearGradient-ihorhe5s_y-9">
+            <stop stop-color="#5BA0FC" offset="0%"></stop>
+            <stop stop-color="#75B1FD" offset="100%"></stop>
+        </linearGradient>
+        <linearGradient x1="40.8335256%" y1="26.1183261%" x2="64.4868558%" y2="26.0737404%" id="linearGradient-ihorhe5s_y-10">
+            <stop stop-color="#FFFFFF" offset="0%"></stop>
+            <stop stop-color="#F9FCFF" offset="28.6826278%"></stop>
+            <stop stop-color="#9AC7FC" offset="69.5827969%"></stop>
+            <stop stop-color="#AACBF5" offset="100%"></stop>
+        </linearGradient>
+        <linearGradient x1="-398.795181%" y1="-34.4151968%" x2="-519.277108%" y2="-10.7030629%" id="linearGradient-ihorhe5s_y-11">
+            <stop stop-color="#218FFF" offset="0%"></stop>
+            <stop stop-color="#0751EA" offset="100%"></stop>
+        </linearGradient>
+        <linearGradient x1="-525.396825%" y1="-130.001443%" x2="-684.126984%" y2="-87.8465386%" id="linearGradient-ihorhe5s_y-12">
+            <stop stop-color="#218FFF" offset="0%"></stop>
+            <stop stop-color="#0751EA" offset="100%"></stop>
+        </linearGradient>
+        <linearGradient x1="-398.795181%" y1="-68.086427%" x2="-519.277108%" y2="-44.3742931%" id="linearGradient-ihorhe5s_y-13">
+            <stop stop-color="#218FFF" offset="0%"></stop>
+            <stop stop-color="#0751EA" offset="100%"></stop>
+        </linearGradient>
+        <linearGradient x1="-525.396825%" y1="-189.861408%" x2="-684.126984%" y2="-147.706503%" id="linearGradient-ihorhe5s_y-14">
+            <stop stop-color="#218FFF" offset="0%"></stop>
+            <stop stop-color="#0751EA" offset="100%"></stop>
+        </linearGradient>
+        <linearGradient x1="-398.795181%" y1="-101.757657%" x2="-519.277108%" y2="-78.0455233%" id="linearGradient-ihorhe5s_y-15">
+            <stop stop-color="#218FFF" offset="0%"></stop>
+            <stop stop-color="#0751EA" offset="100%"></stop>
+        </linearGradient>
+    </defs>
+    <g id="控件" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="icon/测量助手" xlink:href="#path-ihorhe5s_y-1">
+            <rect id="矩形" fill="#FF6969" opacity="0" x="0" y="0" width="48" height="48"></rect>
+            <g id="测量助手备份" transform="translate(3, 3)" xlink:href="#path-ihorhe5s_y-2" stroke-width="1">
+                <g id="编组" transform="translate(1.3125, 1.3125)">
+                    <rect id="矩形" fill="#13227C" opacity="0.16" x="0.434283088" y="0.7875" width="38.6029412" height="38.5875" rx="8.26721191"></rect>
+                    <g id="tile">
+                        <mask id="mask-ihorhe5s_y-4" fill="white">
+                            <use xlink:href="#path-ihorhe5s_y-3"></use>
+                        </mask>
+                        <g id="矩形"></g>
+                        <g id="编组" mask="url(#mask-ihorhe5s_y-4)">
+                            <g transform="translate(-2.0773, 0)">
+                                <rect id="矩形" fill="url(#linearGradient-ihorhe5s_y-5)" x="2.07729184" y="0" width="39.375" height="38.8828125" rx="8.45947266"></rect>
+                                <g id="编组" stroke-width="1" fill="none">
+                                    <path d="M2.07729184,0 L41.4522918,0 C28.8593563,0.7875 20.0825811,1.15664062 14.3318359,8.04726562 C9.98943653,13.3136719 6.06760481,15.9954078 2.07729184,18.3579078 L2.07729184,0 Z" id="路径" fill="url(#linearGradient-ihorhe5s_y-6)" opacity="0.87"></path>
+                                    <path d="M0.0470184052,40.4096801 L42.0470184,39.7110042 L42.0470184,20.6635519 C36.2003151,23.7018261 31.4501427,26.5324896 27.7965014,29.1555425 C22.3160394,33.0901219 -1.18923872,32.0008201 0.0470184052,30.6191708 C0.871189821,29.6980712 0.871189821,32.9615743 0.0470184052,40.4096801 Z" id="路径" fill="url(#linearGradient-ihorhe5s_y-7)"></path>
+                                </g>
+                                <path d="M16.7946632,0.24609375 C26.7349205,0.7875 35.0828065,-0.39375 42.031336,1.0828125 L42.031336,15.8484375 C38.9913543,11.6648437 34.8415382,9.79453125 29.5336338,9.7453125 C23.9362073,9.646875 18.3387808,11.8125 13.5616668,14.8148438 C17.3737073,8.21953125 21.8130455,4.0359375 30.2574389,1.23046875 L16.7946632,0.24609375 Z" id="路径" fill="#219CFA" opacity="0.13"></path>
+                            </g>
+                        </g>
+                    </g>
+                    <g filter="url(#filter-ihorhe5s_y-8)" transform="translate(19.6084, 20.1794) rotate(45) translate(-19.6084, -20.1794)translate(13.7021, 4.3049)">
+                        <rect id="矩形" fill="url(#linearGradient-ihorhe5s_y-9)" x="0.466897233" y="0.45162179" width="11.3456028" height="31.2973901" rx="2.19514652"></rect>
+                        <rect id="矩形" fill="url(#linearGradient-ihorhe5s_y-10)" x="0" y="2.27373675e-13" width="11.3456028" height="31.2973901" rx="2.19514652"></rect>
+                        <ellipse id="椭圆形" fill="#0250E9" cx="5.69614625" cy="3.83878522" rx="1.54076087" ry="1.49035191"></ellipse>
+                        <g transform="translate(2.0435, 8.6195)" id="矩形">
+                            <rect fill="url(#linearGradient-ihorhe5s_y-11)" x="0" y="0" width="5.0798419" height="1.35486537" rx="0.558088099"></rect>
+                            <rect fill="url(#linearGradient-ihorhe5s_y-12)" x="9.09494702e-13" y="3.20651471" width="3.80988142" height="1.35486537" rx="0.558088099"></rect>
+                            <rect fill="url(#linearGradient-ihorhe5s_y-13)" x="1.36424205e-12" y="6.41302942" width="5.0798419" height="1.35486537" rx="0.558088099"></rect>
+                            <rect fill="url(#linearGradient-ihorhe5s_y-14)" x="4.54747351e-13" y="9.61954413" width="3.80988142" height="1.35486537" rx="0.558088099"></rect>
+                            <rect fill="url(#linearGradient-ihorhe5s_y-15)" x="2.27373675e-12" y="12.8260588" width="5.0798419" height="1.35486537" rx="0.558088099"></rect>
+                        </g>
+                    </g>
+                </g>
+            </g>
+        </g>
+    </g>
 </svg>

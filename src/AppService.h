@@ -5,6 +5,7 @@
 #include <QSystemTrayIcon>
 #include <QMenu>
 #include <QActionGroup>
+#include <QAbstractButton>
 #include <QFile>
 #include <QDir>
 #include <QStandardPaths>
@@ -16,7 +17,6 @@
 #include <QQuickWindow>
 #include <DAboutDialog>
 #include <DDialog>
-#include <DColorDialog>
 #include <memory>
 #include <DSettingsDialog>
 #include <DSettings>
@@ -31,14 +31,13 @@ class AppService : public QObject {
     Q_PROPERTY(QVariantMap preferences READ preferences NOTIFY preferencesChanged)
     Q_PROPERTY(bool trayAvailable READ trayAvailable CONSTANT)
     PreferenceStore settings;
-    bool backgroundNotified=false;
     DesktopShortcut *shortcut;
     QSystemTrayIcon tray;
     QMenu menu;
     QMenu applicationMenu;
     std::unique_ptr<Dtk::Widget::DAboutDialog> aboutDialog;
     std::unique_ptr<Dtk::Widget::DDialog> discardDialog;
-    std::unique_ptr<Dtk::Widget::DColorDialog> colorDialog;
+    bool colorVisible=false;
     std::unique_ptr<Dtk::Widget::DSettingsDialog> settingsDialog;
     QPointer<Dtk::Core::DSettings> settingsModel;
     bool syncingSettings=false;
@@ -52,7 +51,7 @@ public:
     AppService(DesktopShortcut *s):shortcut(s){
         tray.setIcon(QIcon(":/assets/logo.png"));tray.setToolTip("界面测量助手");
         connect(menu.addAction("开始测量"),&QAction::triggered,this,[this]{emit measureRequested();});
-        menu.addSeparator();connect(menu.addAction("打开主窗口"),&QAction::triggered,this,&AppService::showRequested);
+        menu.addSeparator();
         applicationMenu.setObjectName("applicationMenu");
         auto settingsAction=applicationMenu.addAction("设置");
         connect(settingsAction,&QAction::triggered,this,&AppService::settingsRequested);
@@ -119,42 +118,40 @@ public:
         aboutDialog->raise();
         aboutDialog->activateWindow();
     }
-    bool colorDialogVisible()const{return colorDialog && colorDialog->isVisible();}
+    bool colorDialogVisible()const{return colorVisible;}
     Q_INVOKABLE void chooseRectangleColor(QQuickWindow *parent,QColor initial,int objectId){
-        if(!parent)return;
-        if(!colorDialog){
-            colorDialog=std::make_unique<Dtk::Widget::DColorDialog>();
-            colorDialog->setObjectName("rectangleColorDialog");
-            connect(colorDialog.get(),&QDialog::finished,this,[this]{emit colorDialogVisibleChanged();});
-            colorDialog->setWindowTitle("描边颜色");
-            colorDialog->setWindowModality(Qt::ApplicationModal);
-            colorDialog->setWindowFlags(colorDialog->windowFlags()|Qt::WindowStaysOnTopHint|Qt::BypassWindowManagerHint);
-            connect(colorDialog.get(),&QColorDialog::colorSelected,this,[this](QColor color){emit rectangleColorSelected(colorObjectId,color);});
-        }
-        colorObjectId=objectId;colorDialog->setCurrentColor(initial);
-        colorDialog->winId();colorDialog->windowHandle()->setTransientParent(parent);
-        colorDialog->show();colorDialog->move(parent->geometry().center()-colorDialog->rect().center());
-        colorDialog->raise();colorDialog->activateWindow();emit colorDialogVisibleChanged();
+        if(!parent || colorVisible)return;
+        colorObjectId=objectId;colorVisible=true;emit colorDialogVisibleChanged();
+        emit rectangleColorRequested(initial);
+    }
+    Q_INVOKABLE void finishRectangleColor(bool accepted,QColor color){
+        if(!colorVisible)return;
+        colorVisible=false;
+        if(accepted && color.isValid())emit rectangleColorSelected(colorObjectId,color);
+        emit colorDialogVisibleChanged();
     }
     bool discardDialogVisible()const{return discardDialog && discardDialog->isVisible();}
     Q_INVOKABLE void confirmDiscard(QQuickWindow *parent){
         if(!parent || discardDialogVisible())return;
         if(!discardDialog){
             using Dtk::Widget::DDialog;
-            discardDialog=std::make_unique<DDialog>("结束本轮标注？","还有未复制或保存的修改，退出后将丢弃本轮标注。");
+            discardDialog=std::make_unique<DDialog>("结束本轮标注？","退出后，未复制或保存的标注将丢失。");
             discardDialog->setObjectName("inspectionExitDialog");
             discardDialog->setIcon(QIcon(":/assets/logo.png"));
             discardDialog->addButton("取消",true,DDialog::ButtonNormal);
             discardDialog->addButton("退出并丢弃",false,DDialog::ButtonWarning);
+            for (auto *button : discardDialog->getButtons())
+                button->setFixedWidth(171);
             discardDialog->setWindowModality(Qt::ApplicationModal);
-            // The capture overlay bypasses the WM; keep the native dialog above it.
             discardDialog->setWindowFlag(Qt::WindowStaysOnTopHint,true);
             discardDialog->setWindowFlag(Qt::BypassWindowManagerHint,true);
             connect(discardDialog.get(),&DDialog::visibleChanged,this,&AppService::discardDialogVisibleChanged);
             connect(discardDialog.get(),&QDialog::finished,this,[this](int result){emit discardDecision(result==1);});
         }
         discardDialog->winId();discardDialog->windowHandle()->setTransientParent(parent);
-        discardDialog->show();discardDialog->move(parent->position()+QPoint((parent->width()-discardDialog->width())/2,(parent->height()-discardDialog->height())/2));
+        discardDialog->show();
+        discardDialog->adjustSize();
+        discardDialog->moveToCenterByRect(parent->geometry());
         discardDialog->raise();discardDialog->activateWindow();
     }
     QString helpText()const{return UserGuide::text(preferences().value("shortcut").toString());}
@@ -189,8 +186,8 @@ public:
         refresh();emit preferencesChanged();return true;
     }
     Q_INVOKABLE void defaults(){const auto values=PreferenceStore::defaults();for(auto i=values.begin();i!=values.end();++i)if(!set(i.key(),i.value()))break;}
-    Q_INVOKABLE void notifyBackground(){tray.showMessage("界面测量助手","已留在托盘，左键单击尺子图标打开主窗口，右键显示菜单。",QSystemTrayIcon::Information,2500);}
-    Q_INVOKABLE bool closeToTray(){if(!trayAvailable()||!preferences().value("stay").toBool())return false;if(!backgroundNotified){notifyBackground();backgroundNotified=true;}return true;}
+
+    Q_INVOKABLE void quitApplication(){QCoreApplication::exit(0);}
     Q_INVOKABLE bool background()const{return QCoreApplication::arguments().contains("--background");}
     void refresh(){
         using Dtk::Gui::DGuiApplicationHelper;int theme=preferences().value("theme").toInt();
@@ -199,6 +196,7 @@ public:
         auto helper=DGuiApplicationHelper::instance();if(int(helper->paletteType())!=theme)helper->setPaletteType(static_cast<DGuiApplicationHelper::ColorType>(theme));
     }
 signals:
+    void rectangleColorRequested(QColor initial);
     void colorDialogVisibleChanged();
     void discardDialogVisibleChanged();
     void discardDecision(bool discard);
@@ -209,6 +207,7 @@ signals:
     void quitRequested();
     void measureRequested();
     void settingsRequested();
+    void settingsClosed();
     void showRequested();
     void helpRequested();
     void aboutRequested();

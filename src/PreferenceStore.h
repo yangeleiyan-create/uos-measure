@@ -8,7 +8,7 @@ class PreferenceStore {
     std::unique_ptr<QSettings> open()const{return std::unique_ptr<QSettings>(fileName.isEmpty()?new QSettings:new QSettings(fileName,QSettings::IniFormat));}
 public:
     explicit PreferenceStore(const QString &file=QString()):fileName(file),settings(open()){}
-    static QVariantMap defaults(){return {{"shortcut","Ctrl+Alt+M"},{"mode",0},{"logical",true},{"zoom",4},{"magnifier",false},{"autoMagnifier",true},{"stay",true},{"startup",false},{"theme",0},{"colorFormat","HEX"},{"saveOptions",QVariantMap{}},{"lastSavedImage",QString()}};}
+    static QVariantMap defaults(){return {{"shortcut","Ctrl+Alt+M"},{"mode",0},{"logical",true},{"zoom",4},{"magnifier",false},{"autoMagnifier",true},{"closeAction",0},{"startup",false},{"theme",0},{"colorFormat","HEX"},{"saveOptions",QVariantMap{}},{"lastSavedImage",QString()}};}
     static bool valid(const QString &key,const QVariant &v){
         if(!defaults().contains(key))return false;
         if(key=="lastSavedImage")return v.metaType().id()==QMetaType::QString;
@@ -25,7 +25,7 @@ public:
         }
         if(key=="colorFormat")return v.toString()=="HEX"||v.toString()=="RGB";
         if(key=="shortcut")return v.metaType().id()==QMetaType::QString&&!v.toString().isEmpty();
-        if(key=="logical"||key=="autoMagnifier"||key=="magnifier"||key=="stay"||key=="startup")return v.metaType().id()==QMetaType::Bool;
+        if(key=="logical"||key=="autoMagnifier"||key=="magnifier"||key=="startup")return v.metaType().id()==QMetaType::Bool;
         bool ok=false;const int n=v.toInt(&ok);if(!ok)return false;
         if(key=="mode")return n==0;
         if(key=="zoom")return n==2||n==4||n==8;
